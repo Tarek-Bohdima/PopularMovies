@@ -109,7 +109,6 @@ kover {
                 packages(
                     "com.example.android.popularmovies2.ui.navigation",
                     "com.example.android.popularmovies2.core.network.di",
-                    "com.example.android.popularmovies2.core.network.model",
                     "com.example.android.popularmovies2.core.database.di",
                     "com.example.android.popularmovies2.core.data.di",
                     "com.example.android.popularmovies2.core.model",
@@ -120,6 +119,12 @@ kover {
                     "com.example.android.popularmovies2.MainActivity",
                     "com.example.android.popularmovies2.ui.PopularMoviesAppKt",
                     "com.example.android.popularmovies2.core.network.MovieApi",
+                    // Wire DTOs (generated serializers); MovieMappers.kt in the same package stays
+                    // measured.
+                    "com.example.android.popularmovies2.core.network.model.*Dto",
+                    "com.example.android.popularmovies2.core.network.model.*Dto\$*",
+                    "com.example.android.popularmovies2.core.network.model.*List",
+                    "com.example.android.popularmovies2.core.network.model.*List\$*",
                     "com.example.android.popularmovies2.core.network.MovieApi\$*",
                     "com.example.android.popularmovies2.core.database.MovieDao",
                     "com.example.android.popularmovies2.core.database.MovieEntity",

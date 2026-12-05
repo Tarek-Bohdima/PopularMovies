@@ -41,19 +41,22 @@ internal interface NetworkModule {
             explicitNulls = false
         }
 
+        /**
+         * The TMDb client is built here and never provided on its own: it carries the API key, so
+         * sharing it (e.g. with an image loader) would send the key to other hosts.
+         */
         @Provides
         @Singleton
-        fun okHttpClient(): OkHttpClient = OkHttpClient.Builder()
-            .addInterceptor(ApiKeyInterceptor(BuildConfig.TMDB_API_KEY))
-            .build()
-
-        @Provides
-        @Singleton
-        fun movieApi(okHttpClient: OkHttpClient, json: Json): MovieApi = Retrofit.Builder()
-            .client(okHttpClient)
-            .baseUrl(BASE_URL)
-            .addConverterFactory(json.asConverterFactory(JSON_MEDIA_TYPE))
-            .build()
-            .create(MovieApi::class.java)
+        fun movieApi(json: Json): MovieApi {
+            val tmdbClient = OkHttpClient.Builder()
+                .addInterceptor(ApiKeyInterceptor(BuildConfig.TMDB_API_KEY))
+                .build()
+            return Retrofit.Builder()
+                .client(tmdbClient)
+                .baseUrl(BASE_URL)
+                .addConverterFactory(json.asConverterFactory(JSON_MEDIA_TYPE))
+                .build()
+                .create(MovieApi::class.java)
+        }
     }
 }

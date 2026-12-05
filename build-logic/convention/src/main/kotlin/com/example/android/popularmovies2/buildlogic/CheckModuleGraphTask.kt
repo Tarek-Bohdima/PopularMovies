@@ -76,7 +76,7 @@ abstract class CheckModuleGraphTask : DefaultTask() {
 
                 path.startsWith(":feature:") -> FEATURE
 
-                path == ":app" || path == ":baselineprofile" -> APP
+                path == ":app" -> APP
 
                 else -> null
             }
