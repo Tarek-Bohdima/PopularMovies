@@ -68,6 +68,10 @@ jobs:
       - name: Assemble debug
         run: ./gradlew assembleDebug --stacktrace
 
+      - name: Assemble release (R8)
+        # Catches R8 failures (missing classes, broken consumer rules) before a release.
+        run: ./gradlew :app:assembleRelease --stacktrace
+
       - name: Upload reports on failure
         if: failure()
         uses: actions/upload-artifact@v7

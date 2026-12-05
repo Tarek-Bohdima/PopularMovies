@@ -5,6 +5,8 @@
 plugins {
     alias(libs.plugins.android.application) apply false
     alias(libs.plugins.android.library) apply false
+    alias(libs.plugins.android.test) apply false
+    alias(libs.plugins.baselineprofile) apply false
     alias(libs.plugins.ksp) apply false
     alias(libs.plugins.kotlin.compose) apply false
     alias(libs.plugins.kotlin.parcelize) apply false
@@ -63,7 +65,10 @@ detekt {
 // Kover: every Android module applies the plugin (convention plugins); the root merges their
 // debug unit-test coverage into one report and one gate (`koverVerify`, `koverHtmlReport`).
 dependencies {
-    subprojects.filter { it.buildFile.exists() }.forEach { kover(it) }
+    // Every module with a build file, except the instrumentation-only :baselineprofile.
+    subprojects
+        .filter { it.buildFile.exists() && it.path != ":baselineprofile" }
+        .forEach { kover(it) }
 }
 
 kover {
