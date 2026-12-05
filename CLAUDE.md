@@ -236,7 +236,7 @@ MVVM + UDF, layered Gradle modules, DI via **Hilt**, UI in **Compose** with **Na
 
 ## 8. CI
 
-GitHub Actions at `.github/workflows/ci.yml` (added as part of the modernization). Runs on push to `master` and on every PR (`release.yml` handles `v*` tags, see §4). Pipeline:
+GitHub Actions at `.github/workflows/ci.yml` (added as part of the modernization). Runs on push to `master` and on every PR (`release.yml` handles `v*` tags, see §4). **Docs-only changes skip the build** (#79): a `changes` job lists the changed files, and when every one is Markdown, under `docs/` or `LICENSE`, the build job is skipped. The `master` ruleset requires "Lint, test & build" and a skipped job counts as passed, so don't switch to `paths-ignore` (the required check would never report and the PR would wait forever). If the detection job fails, the build runs. Pipeline:
 
 1. JDK 21 (Amazon Corretto) — must match the vendor + version in `gradle/gradle-daemon-jvm.properties`, otherwise Gradle auto-provisions a second JDK on every run
 2. `gradle/actions/setup-gradle` (cache) + Gradle wrapper validation

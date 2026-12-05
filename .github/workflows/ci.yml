@@ -14,8 +14,50 @@ permissions:
   contents: read
 
 jobs:
+  changes:
+    # Docs-only changes (Markdown, docs/, LICENSE) skip the build. The master ruleset requires
+    # "Lint, test & build", so paths-ignore would leave such a PR waiting for a check that never
+    # runs; a skipped job counts as passed.
+    name: Detect code changes
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      pull-requests: read
+    outputs:
+      code: ${{ steps.files.outputs.code }}
+    steps:
+      - name: List changed files
+        id: files
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          EVENT: ${{ github.event_name }}
+          PR: ${{ github.event.pull_request.number }}
+          BEFORE: ${{ github.event.before }}
+          AFTER: ${{ github.sha }}
+        run: |
+          if [ "$EVENT" = pull_request ]; then
+            files=$(gh api "repos/$REPO/pulls/$PR/files" --paginate --jq '.[].filename')
+          elif [ -z "$BEFORE" ] || [ "$BEFORE" = 0000000000000000000000000000000000000000 ]; then
+            files=""
+          else
+            files=$(gh api "repos/$REPO/compare/$BEFORE...$AFTER" --jq '.files[].filename')
+          fi
+          printf '%s\n' "$files"
+          # Anything unknown (no file list, or a file outside the docs paths) runs the build.
+          if [ -n "$files" ] && ! printf '%s\n' "$files" | grep -qvE '(\.md$|^docs/|^LICENSE$)'; then
+            echo "Docs-only change: skipping the build."
+            echo "code=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "code=true" >> "$GITHUB_OUTPUT"
+          fi
+
   build:
     name: Lint, test & build
+    needs: changes
+    # Runs when code changed, and also if the detection job failed: never skip on an error.
+    if: ${{ !cancelled() && (needs.changes.result != 'success' || needs.changes.outputs.code == 'true') }}
     runs-on: ubuntu-latest
     timeout-minutes: 25
     steps:
