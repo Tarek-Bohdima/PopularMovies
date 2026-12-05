@@ -8,6 +8,7 @@
 ![Coverage gate](https://img.shields.io/badge/coverage_gate-%E2%89%A560%25_(Kover)-blue)
 ![Code style](https://img.shields.io/badge/code_style-ktlint-FF4081)
 ![Static analysis](https://img.shields.io/badge/static_analysis-detekt-E00000)
+![License](https://img.shields.io/badge/license-all_rights_reserved-lightgrey)
 
 A small Android app that browses popular and top-rated movies from [The Movie DB][tmdb], lets you read reviews and play trailers on the detail screen, and bookmark favorites locally — viewable offline.
 
@@ -132,6 +133,10 @@ Per Udacity Honor Code, the original submission files carry a header noting the 
 | Favorites | Detail |
 | --- | --- |
 | <img src="ScreenShots/08-favorites-landscape.png" width="480"> | <img src="ScreenShots/09-detail-landscape.png" width="480"> |
+
+## Copyright
+
+Copyright © 2020–2026 Tarek Bohdima. **All rights reserved.** The code is public for reference only. **No license is granted**: you may not use, copy, modify, run or redistribute any part of it without written permission. See [LICENSE](./LICENSE).
 
 [tmdb]: https://www.themoviedb.org/
 [tmdb-signup]: https://developers.themoviedb.org/3/getting-started/introduction
