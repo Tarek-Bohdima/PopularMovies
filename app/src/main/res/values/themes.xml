@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Platform window theme for the single Compose Activity: no action bar (Compose draws the
+         TopAppBar) and a dark window background so launch and system-bar areas match the UI.
+         All other theming is in ui/theme/Theme.kt. -->
+    <style name="Theme.PopularMovies" parent="android:Theme.Material.NoActionBar">
+        <item name="android:windowBackground">@color/window_background</item>
+    </style>
+</resources>

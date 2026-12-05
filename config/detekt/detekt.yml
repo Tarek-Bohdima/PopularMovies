@@ -4,6 +4,9 @@ naming:
     # @Composable functions are PascalCase; JUnit tests may use backticks/underscores.
     ignoreAnnotated: ['Composable', 'Test']
 complexity:
+  TooManyFunctions:
+    # A screen file is many small private composables by design.
+    ignoreAnnotatedFunctions: ['Composable', 'Preview']
   LongParameterList:
     # Composables routinely take many hoisted-state parameters + Modifier.
     ignoreAnnotated: ['Composable']
@@ -14,6 +17,8 @@ style:
     excludeCommentStatements: true
   MagicNumber:
     ignorePropertyDeclaration: true
+    # Sample data in @Preview functions.
+    ignoreAnnotated: ['Preview']
     ignoreCompanionObjectPropertyDeclaration: true
     excludes: ['**/test/**', '**/androidTest/**']
   UnusedPrivateMember:

@@ -1,7 +1,7 @@
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.ksp)
-    alias(libs.plugins.legacy.kapt)
+    alias(libs.plugins.kotlin.compose)
     alias(libs.plugins.kotlin.parcelize)
     alias(libs.plugins.kotlin.serialization)
     alias(libs.plugins.kover)
@@ -20,7 +20,13 @@ val myTMDBApiKey: String = providers.gradleProperty("myTMDBApiKey").orNull
 
 android {
     namespace = "com.example.android.popularmovies2"
-    compileSdk = 37
+    // 37.1 (minor SDK): Compose 1.13's AAR metadata requires compiling against it. Compile-time
+    // API surface only; targetSdk stays 36.
+    compileSdk {
+        version = release(37) {
+            minorApiLevel = 1
+        }
+    }
 
     defaultConfig {
         applicationId = "com.example.android.popularmovies2"
@@ -49,23 +55,24 @@ android {
 
     buildFeatures {
         buildConfig = true
-        dataBinding = true
-        viewBinding = true
+        compose = true
     }
 
     testOptions {
         unitTests.isReturnDefaultValues = true
+        // Robolectric (Compose UI tests on the JVM) needs merged resources and the manifest.
+        unitTests.isIncludeAndroidResources = true
     }
 }
 
 dependencies {
-    implementation(libs.androidx.activity.ktx)
     implementation(libs.androidx.core.ktx)
-    implementation(libs.androidx.appcompat)
-    implementation(libs.androidx.constraintlayout)
-    implementation(libs.androidx.recyclerview)
-    implementation(libs.androidx.swiperefreshlayout)
-    implementation(libs.google.material)
+
+    // Compose (BOM-aligned) + Navigation 3
+    implementation(platform(libs.androidx.compose.bom))
+    implementation(libs.bundles.compose)
+    implementation(libs.bundles.navigation3)
+    debugImplementation(libs.androidx.compose.ui.tooling)
 
     // Lifecycle (runtime + viewmodel KTX; LiveData artifact retired with #20)
     implementation(libs.bundles.lifecycle)
@@ -87,16 +94,20 @@ dependencies {
     ksp(libs.hilt.android.compiler)
 
     // Image loading
-    implementation(libs.coil)
+    implementation(libs.coil.compose)
     implementation(libs.coil.network.okhttp)
 
     implementation(libs.timber)
-    implementation(libs.expandable.textview)
 
     testImplementation(libs.junit)
     testImplementation(libs.mockito.core)
     testImplementation(libs.mockito.kotlin)
     testImplementation(libs.kotlinx.coroutines.test)
+    testImplementation(platform(libs.androidx.compose.bom))
+    testImplementation(libs.androidx.compose.ui.test.junit4)
+    testImplementation(libs.robolectric)
+    // Hosts createComposeRule()'s empty ComponentActivity (debug manifest only).
+    debugImplementation(libs.androidx.compose.ui.test.manifest)
     androidTestImplementation(libs.androidx.test.ext.junit)
     androidTestImplementation(libs.androidx.test.espresso.core)
 }
@@ -105,7 +116,7 @@ kover {
     reports {
         filters {
             excludes {
-                // Generated code (Hilt, Room, DataBinding, R, BuildConfig, Parcelize)
+                // Generated code (Hilt, Room, R, BuildConfig, Parcelize)
                 classes(
                     "*_Factory",
                     "*_Factory\$*",
@@ -115,20 +126,10 @@ kover {
                     "*_Provide*Factory\$*",
                     "*_Impl",
                     "*_Impl\$*",
-                    "*Binding",
-                    "*Binding\$*",
-                    "*BindingImpl",
-                    "*BindingImpl\$*",
-                    "*.BR",
                     "*.R",
                     "*.R\$*",
                     "*.BuildConfig",
-                    "*.databinding.*",
-                    "*.DataBinderMapperImpl",
-                    "*.DataBindingTriggerClass",
-                    "com.example.android.popularmovies2.DataBinderMapperImpl",
-                    "com.example.android.popularmovies2.DataBindingTriggerClass",
-                    // Hilt code-gen
+                    // Hilt code-gen (incl. assisted-injection factories)
                     "*.Hilt_*",
                     "*Hilt_*",
                     "*HiltModules*",
@@ -137,44 +138,35 @@ kover {
                     "*_GeneratedHilt*",
                     "*_AggregatedAnnotations",
                     "*_ComponentTreeDeps",
+                    "*_Factory_Impl",
                 )
                 packages(
                     "dagger.hilt.internal.aggregatedroot.codegen",
                     "dagger.hilt.android.internal.modules",
                     "hilt_aggregated_deps",
                 )
-                packages(
-                    "com.example.android.popularmovies2.generated.callback",
-                )
-                // Hand-written code that's tied to Android framework / DI graph and not
-                // realistically JVM-unit-testable. Compose migration deletes most of these.
+                // @Preview functions only run in the IDE.
+                annotatedBy("androidx.compose.ui.tooling.preview.Preview")
+                // Hand-written code tied to the Android framework / DI graph and not realistically
+                // JVM-unit-testable. Screens are covered through their stateless composables
+                // (Robolectric tests); the Hilt-wired entry points and NavDisplay host are not.
                 packages(
                     "com.example.android.popularmovies2.di",
                     "com.example.android.popularmovies2.di.module",
                     "com.example.android.popularmovies2.data.model",
-                    // CoilImageLoader is a thin coil.* delegation; ImageLoader interface has no body
-                    "com.example.android.popularmovies2.ui.image",
+                    "com.example.android.popularmovies2.ui.navigation",
                 )
                 classes(
                     "com.example.android.popularmovies2.MoviesApp",
+                    "com.example.android.popularmovies2.MainActivity",
                     "com.example.android.popularmovies2.Constants",
                     "com.example.android.popularmovies2.data.network.MovieApi",
                     "com.example.android.popularmovies2.data.network.MovieApi\$*",
                     "com.example.android.popularmovies2.data.local.MovieDao",
                     "com.example.android.popularmovies2.data.local.AppDatabase",
                     "com.example.android.popularmovies2.data.local.AppDatabase\$*",
-                    "com.example.android.popularmovies2.ui.BindingAdapters*",
-                    "com.example.android.popularmovies2.ui.EdgeToEdgeKt",
-                    "com.example.android.popularmovies2.ui.list.MainActivity",
-                    "com.example.android.popularmovies2.ui.list.MainActivity\$*",
-                    "com.example.android.popularmovies2.ui.list.MovieAdapter",
-                    "com.example.android.popularmovies2.ui.list.MovieAdapter\$*",
-                    "com.example.android.popularmovies2.ui.detail.DetailActivity",
-                    "com.example.android.popularmovies2.ui.detail.DetailActivity\$*",
-                    "com.example.android.popularmovies2.ui.detail.ReviewsAdapter",
-                    "com.example.android.popularmovies2.ui.detail.ReviewsAdapter\$*",
-                    "com.example.android.popularmovies2.ui.detail.TrailersAdapter",
-                    "com.example.android.popularmovies2.ui.detail.TrailersAdapter\$*",
+                    "com.example.android.popularmovies2.ui.PopularMoviesAppKt",
+                    "com.example.android.popularmovies2.ui.detail.YouTubeKt",
                 )
             }
         }
@@ -207,13 +199,4 @@ androidComponents {
             ),
         )
     }
-}
-
-// Lint analysis of test sources reads kapt's generated stubs (build/tmp/kapt3/stubs/*) without
-// declaring a task dependency on them, so when both run in one invocation lint can parse a stub
-// mid-rewrite and crash ("Error while resolving FirRegularClassImpl"). Order them explicitly.
-// kapt now only runs DataBinding (legacy-kapt); remove this with DataBinding in the Compose
-// migration.
-tasks.named { it.startsWith("lintAnalyze") }.configureEach {
-    mustRunAfter(tasks.named { it.startsWith("kapt") })
 }
