@@ -48,6 +48,10 @@ mockito-core = "5.25.0"
 mockito-kotlin = "6.4.0"
 
 [libraries]
+# Build logic (compileOnly in build-logic/convention: types for the convention plugins)
+android-gradle-plugin = { module = "com.android.tools.build:gradle", version.ref = "agp" }
+kover-gradle-plugin = { module = "org.jetbrains.kotlinx:kover-gradle-plugin", version.ref = "kover" }
+
 # Lint-only artifacts (resolved by Spotless / Detekt, never on the app classpath)
 ktlint-cli = { module = "com.pinterest.ktlint:ktlint-cli", version.ref = "ktlint" }
 compose-rules-ktlint = { module = "io.nlopez.compose.rules:ktlint", version.ref = "composeRules" }
@@ -58,7 +62,6 @@ androidx-core-ktx = { module = "androidx.core:core-ktx", version.ref = "core" }
 
 # Compose (versions from the BOM)
 androidx-compose-bom = { module = "androidx.compose:compose-bom", version.ref = "compose-bom" }
-androidx-compose-ui = { module = "androidx.compose.ui:ui" }
 androidx-compose-ui-tooling = { module = "androidx.compose.ui:ui-tooling" }
 androidx-compose-ui-tooling-preview = { module = "androidx.compose.ui:ui-tooling-preview" }
 androidx-compose-ui-text-google-fonts = { module = "androidx.compose.ui:ui-text-google-fonts" }
@@ -73,7 +76,6 @@ androidx-lifecycle-viewmodel-navigation3 = { module = "androidx.lifecycle:lifecy
 androidx-hilt-lifecycle-viewmodel-compose = { module = "androidx.hilt:hilt-lifecycle-viewmodel-compose", version.ref = "hilt-androidx" }
 
 # Lifecycle (target-stack KTX; LiveData artifact retired with #20)
-androidx-lifecycle-runtime-ktx = { module = "androidx.lifecycle:lifecycle-runtime-ktx", version.ref = "lifecycle" }
 androidx-lifecycle-viewmodel-ktx = { module = "androidx.lifecycle:lifecycle-viewmodel-ktx", version.ref = "lifecycle" }
 androidx-lifecycle-runtime-compose = { module = "androidx.lifecycle:lifecycle-runtime-compose", version.ref = "lifecycle" }
 
@@ -113,18 +115,6 @@ mockito-core = { module = "org.mockito:mockito-core", version.ref = "mockito-cor
 mockito-kotlin = { module = "org.mockito.kotlin:mockito-kotlin", version.ref = "mockito-kotlin" }
 
 [bundles]
-lifecycle = [
-    "androidx-lifecycle-runtime-ktx",
-    "androidx-lifecycle-viewmodel-ktx",
-    "androidx-lifecycle-runtime-compose",
-]
-compose = [
-    "androidx-compose-ui",
-    "androidx-compose-ui-tooling-preview",
-    "androidx-compose-ui-text-google-fonts",
-    "androidx-compose-material3",
-    "androidx-activity-compose",
-]
 navigation3 = [
     "androidx-navigation3-runtime",
     "androidx-navigation3-ui",
@@ -140,6 +130,7 @@ retrofit = [
 
 [plugins]
 android-application = { id = "com.android.application", version.ref = "agp" }
+android-library = { id = "com.android.library", version.ref = "agp" }
 ksp = { id = "com.google.devtools.ksp", version.ref = "ksp" }
 kotlin-compose = { id = "org.jetbrains.kotlin.plugin.compose", version.ref = "kotlin" }
 kotlin-parcelize = { id = "org.jetbrains.kotlin.plugin.parcelize", version.ref = "kotlin" }
@@ -149,3 +140,12 @@ hilt = { id = "com.google.dagger.hilt.android", version.ref = "hilt" }
 room3 = { id = "androidx.room3", version.ref = "room3" }
 spotless = { id = "com.diffplug.spotless", version.ref = "spotless" }
 detekt = { id = "io.gitlab.arturbosch.detekt", version.ref = "detekt" }
+
+# Convention plugins (build-logic/convention)
+popularmovies-android-application = { id = "popularmovies.android.application" }
+popularmovies-android-library = { id = "popularmovies.android.library" }
+popularmovies-android-compose = { id = "popularmovies.android.compose" }
+popularmovies-android-feature = { id = "popularmovies.android.feature" }
+popularmovies-android-room = { id = "popularmovies.android.room" }
+popularmovies-hilt = { id = "popularmovies.hilt" }
+popularmovies-module-graph = { id = "popularmovies.module.graph" }

@@ -7,9 +7,7 @@
 
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
-    <uses-permission android:name="android.permission.INTERNET"/>
-    <!-- NetworkMonitor (ConnectivityManager.NetworkCallback) needs this. -->
-    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE"/>
+    <!-- Permissions are declared by the module that needs them (:core:network, :core:data). -->
     <application
         android:allowBackup="true"
         android:name=".MoviesApp"

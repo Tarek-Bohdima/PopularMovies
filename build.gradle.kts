@@ -1,22 +1,26 @@
 // Top-level build file. Plugin versions are pulled from gradle/libs.versions.toml.
-// Plugins are declared `apply false` here and applied in the relevant module.
+// Plugins are declared `apply false` here (one classpath for every module) and applied by the
+// convention plugins in build-logic/convention, or by alias in a module.
 
 plugins {
     alias(libs.plugins.android.application) apply false
+    alias(libs.plugins.android.library) apply false
     alias(libs.plugins.ksp) apply false
     alias(libs.plugins.kotlin.compose) apply false
     alias(libs.plugins.kotlin.parcelize) apply false
     alias(libs.plugins.kotlin.serialization) apply false
-    alias(libs.plugins.kover) apply false
     alias(libs.plugins.hilt) apply false
     alias(libs.plugins.room3) apply false
+    alias(libs.plugins.kover)
     alias(libs.plugins.spotless)
     alias(libs.plugins.detekt)
+    // Layering guard: `checkModuleGraph` (run in CI next to Detekt).
+    alias(libs.plugins.popularmovies.module.graph)
 }
 
 // Formatting for every Kotlin source and build script in the repo. Spotless does not pick up
 // .editorconfig for ktlint on its own, so the style is passed explicitly (and mirrored in
-// .editorconfig for the IDE). The Compose rules are inert until Compose code exists.
+// .editorconfig for the IDE).
 val ktlintEditorConfig = mapOf(
     "ktlint_code_style" to "android_studio",
     "max_line_length" to "100",
@@ -42,11 +46,96 @@ spotless {
     }
 }
 
-// Static analysis over all modules' sources. Findings that predate Detekt live in
-// config/detekt/baseline.xml; new code must be clean.
+// Static analysis over every module's sources (and build-logic). The baseline is empty: new code
+// must be clean.
 detekt {
     buildUponDefaultConfig = true
     config.setFrom("$rootDir/config/detekt/detekt.yml")
     baseline = file("$rootDir/config/detekt/baseline.xml")
-    source.setFrom(fileTree(rootDir) { include("app/src/*/java/**/*.kt") })
+    source.setFrom(
+        fileTree(rootDir) {
+            include("**/src/*/kotlin/**/*.kt", "**/src/*/java/**/*.kt")
+            exclude("**/build/**")
+        },
+    )
+}
+
+// Kover: every Android module applies the plugin (convention plugins); the root merges their
+// debug unit-test coverage into one report and one gate (`koverVerify`, `koverHtmlReport`).
+dependencies {
+    subprojects.filter { it.buildFile.exists() }.forEach { kover(it) }
+}
+
+kover {
+    currentProject {
+        // Merge only the modules' `debug` variants, so the gate runs debug unit tests once.
+        createVariant("aggregated") {}
+    }
+    reports {
+        filters {
+            excludes {
+                // Generated code (Hilt, Room, R, BuildConfig)
+                classes(
+                    "*_Factory",
+                    "*_Factory\$*",
+                    "*_Factory_Impl",
+                    "*_MembersInjector",
+                    "*_MembersInjector\$*",
+                    "*_Provide*Factory",
+                    "*_Provide*Factory\$*",
+                    "*_Impl",
+                    "*_Impl\$*",
+                    "*.R",
+                    "*.R\$*",
+                    "*.BuildConfig",
+                    "*.Hilt_*",
+                    "*Hilt_*",
+                    "*HiltModules*",
+                    "*HiltComponents*",
+                    "*_GeneratedInjector",
+                    "*_GeneratedHilt*",
+                    "*_AggregatedAnnotations",
+                    "*_ComponentTreeDeps",
+                )
+                packages(
+                    "dagger.hilt.internal.aggregatedroot.codegen",
+                    "dagger.hilt.android.internal.modules",
+                    "hilt_aggregated_deps",
+                )
+                // @Preview functions only run in the IDE.
+                annotatedBy("androidx.compose.ui.tooling.preview.Preview")
+                // Framework / DI glue that isn't realistically JVM-unit-testable. Screens are
+                // covered through their stateless composables (Robolectric tests).
+                packages(
+                    "com.example.android.popularmovies2.ui.navigation",
+                    "com.example.android.popularmovies2.core.network.di",
+                    "com.example.android.popularmovies2.core.network.model",
+                    "com.example.android.popularmovies2.core.database.di",
+                    "com.example.android.popularmovies2.core.data.di",
+                    "com.example.android.popularmovies2.core.model",
+                    "com.example.android.popularmovies2.core.testing",
+                )
+                classes(
+                    "com.example.android.popularmovies2.MoviesApp",
+                    "com.example.android.popularmovies2.MainActivity",
+                    "com.example.android.popularmovies2.ui.PopularMoviesAppKt",
+                    "com.example.android.popularmovies2.core.network.MovieApi",
+                    "com.example.android.popularmovies2.core.network.MovieApi\$*",
+                    "com.example.android.popularmovies2.core.database.MovieDao",
+                    "com.example.android.popularmovies2.core.database.MovieEntity",
+                    "com.example.android.popularmovies2.core.database.AppDatabase",
+                    "com.example.android.popularmovies2.core.database.AppDatabase\$*",
+                    "com.example.android.popularmovies2.feature.detail.IntentTrailerLauncher",
+                )
+            }
+        }
+        verify {
+            rule {
+                bound {
+                    minValue = 60
+                    coverageUnits = kotlinx.kover.gradle.plugin.dsl.CoverageUnit.LINE
+                }
+            }
+        }
+    }
 }

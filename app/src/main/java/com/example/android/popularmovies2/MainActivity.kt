@@ -6,8 +6,8 @@ import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import com.example.android.popularmovies2.core.designsystem.theme.PopularMoviesTheme
 import com.example.android.popularmovies2.ui.PopularMoviesApp
-import com.example.android.popularmovies2.ui.theme.PopularMoviesTheme
 import dagger.hilt.android.AndroidEntryPoint
 
 /** Single Activity: hosts the Compose UI. Navigation lives in [PopularMoviesApp]. */
