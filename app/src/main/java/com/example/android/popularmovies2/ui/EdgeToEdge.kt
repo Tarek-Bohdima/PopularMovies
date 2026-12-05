@@ -25,9 +25,26 @@ internal fun ComponentActivity.enableEdgeToEdgeWithDarkStatusBar() {
 }
 
 /**
+ * AppCompat 1.7+ lays `android.R.id.content` out full-window under the window action bar and
+ * dispatches the status-bar + action-bar height as the top inset instead of offsetting content
+ * itself (1.6 did). Pad the content frame by that top inset so screens start below the action
+ * bar; the frame clips, so nothing scrolls under the bars. Call after `setContentView()`.
+ */
+internal fun ComponentActivity.offsetContentBelowActionBar() {
+    val content = findViewById<View>(android.R.id.content)
+    ViewCompat.setOnApplyWindowInsetsListener(content) { view, insets ->
+        val top = insets.getInsets(
+            WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout(),
+        ).top
+        view.updatePadding(top = top)
+        insets
+    }
+}
+
+/**
  * Pads a scrolling container for the navigation bar and side insets (landscape / cutouts) so
- * the last item clears the system bars. AppCompat's decor already offsets content below the
- * action bar, so the top inset is left alone. Pair with `android:clipToPadding="false"` so
+ * the last item clears the system bars. The top inset is handled once for the whole screen by
+ * [offsetContentBelowActionBar]. Pair with `android:clipToPadding="false"` so
  * content still scrolls underneath the navigation bar.
  */
 internal fun View.applySystemBarInsetsAsPadding() {

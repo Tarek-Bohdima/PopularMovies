@@ -7,10 +7,12 @@ package com.example.android.popularmovies2.ui.image
 
 import android.widget.ImageView
 import androidx.annotation.DrawableRes
-import coil.load
+import coil3.load
+import coil3.request.crossfade
+import coil3.request.placeholder
 
 /**
- * Coil-backed [ImageLoader]. The only file in `src/main` that imports `coil.*` —
+ * Coil 3-backed [ImageLoader]. The only file in `src/main` that imports `coil3.*` —
  * everything else stays on the [ImageLoader] abstraction.
  */
 class CoilImageLoader : ImageLoader {
