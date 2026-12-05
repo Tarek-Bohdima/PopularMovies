@@ -32,4 +32,6 @@
     <string name="watch_attribution">Streaming data from JustWatch</string>
     <string name="recommendations_title">More like this</string>
     <string name="similar_title">Similar movies</string>
+    <string name="open_in_youtube">Open in YouTube</string>
+    <string name="close_player">Close player</string>
 </resources>

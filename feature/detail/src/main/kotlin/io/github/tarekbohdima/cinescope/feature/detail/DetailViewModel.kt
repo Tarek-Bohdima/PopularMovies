@@ -99,6 +99,22 @@ data class DetailUiState(
     val ratings: MovieRatings = MovieRatings(),
     val isFavorite: Boolean = false,
 ) {
-    val trailers: List<Trailer> get() = details?.trailers.orEmpty()
+    /**
+     * The trailers the app can play: YouTube videos (TMDb also lists a few on Vimeo) whose key is a
+     * well-formed YouTube video id.
+     */
+    val trailers: List<Trailer> get() = details?.trailers.orEmpty().filter { it.isYouTube }
     val reviews: List<Review> get() = details?.reviews.orEmpty()
 }
+
+private const val YOUTUBE = "YouTube"
+
+/**
+ * A YouTube video id. TMDb's videos are community-edited, and the player passes the key into
+ * JavaScript unescaped, so anything else (a quote, above all) never reaches it.
+ */
+private val YouTubeVideoId = Regex("[A-Za-z0-9_-]{11}")
+
+internal val Trailer.isYouTube: Boolean
+    get() = key?.matches(YouTubeVideoId) == true &&
+        (site == null || site.equals(YOUTUBE, ignoreCase = true))

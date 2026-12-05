@@ -10,7 +10,7 @@
 ![Static analysis](https://img.shields.io/badge/static_analysis-detekt-E00000)
 ![License](https://img.shields.io/badge/license-all_rights_reserved-lightgrey)
 
-CineScope is an Android app for discovering movies from [The Movie DB][tmdb]: browse trending, now-playing, popular, top-rated and upcoming lists, search by title and genre, compare ratings, see the cast and where to stream, rent or buy a movie, read reviews, play trailers and keep favorites locally — viewable offline. It adapts to phones, foldables and tablets. An in-app trailer player, a watchlist and settings are on the way.
+CineScope is an Android app for discovering movies from [The Movie DB][tmdb]: browse trending, now-playing, popular, top-rated and upcoming lists, search by title and genre, compare ratings, see the cast and where to stream, rent or buy a movie, read reviews, watch trailers right in the app and keep favorites locally — viewable offline. It adapts to phones, foldables and tablets. A watchlist and settings are on the way.
 
 > _This product uses the TMDb API but is not endorsed or certified by TMDb. External ratings are provided by [OMDb][omdb] (CC BY-NC 4.0). Where-to-watch data is provided by [JustWatch][justwatch]._
 
@@ -25,6 +25,7 @@ CineScope is an Android app for discovering movies from [The Movie DB][tmdb]: br
 - **Browse** a home feed: a carousel of this week's trending movies and a row per list (trending, now playing, popular, top rated, coming soon), with "See all" opening an adaptive grid that keeps loading as you scroll.
 - **Search** by title, by genre, or both, in the Search tab. Results follow the text as you type, page in as you scroll, and survive switching tabs or the app being closed in the background.
 - **Open a movie** for a backdrop hero, runtime, tagline and genres, who directed and wrote it, its budget and box office, the cast, trailers, reviews, and rows of similar movies to jump to — all from a single TMDb request.
+- **Watch the trailer** without leaving the app: it plays in YouTube's own player under the backdrop, full screen in landscape with one tap, and carries on where it was through a rotation. A video its owner won't let other apps embed opens in the YouTube app instead, as does "Open in YouTube".
 - **See where to watch it**: the streaming services, stores and free options in your country, with a link to every option on TMDb. Streaming data from [JustWatch][justwatch].
 - **Adapts to the window**: a bottom bar on phones and a navigation rail on wider screens, where a grid and the movie you pick sit side by side.
 - **Compare ratings** from IMDb, Metacritic and TMDb side by side, with a link to the movie's Rotten Tomatoes page. External ratings come from [OMDb][omdb] and are cached for a week.

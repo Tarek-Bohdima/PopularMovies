@@ -1,10 +1,13 @@
 package io.github.tarekbohdima.cinescope.feature.detail
 
 import android.app.Application
+import androidx.compose.material3.Text
+import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsOff
 import androidx.compose.ui.test.assertIsOn
+import androidx.compose.ui.test.hasAnyDescendant
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createComposeRule
@@ -41,7 +44,7 @@ class DetailScreenTest {
     @get:Rule val composeRule = createComposeRule()
 
     private val movie = sampleMovie(3)
-    private val trailer = Trailer(trailerId = "t1", key = "abc", name = "Final Trailer")
+    private val trailer = Trailer(trailerId = "t1", key = "YoHD9XEInc0", name = "Final Trailer")
     private var navigatedUp = 0
     private var toggled = 0
     private var trailerClicked: Trailer? = null
@@ -53,7 +56,14 @@ class DetailScreenTest {
         reviews: List<Review> = emptyList(),
     ) = MovieDetails(movieId = movie.movieId, trailers = trailers, reviews = reviews)
 
-    private fun setScreen(uiState: DetailUiState, showNavigateUp: Boolean = true) {
+    private var closedPlayer = 0
+    private var openedInYouTube: Trailer? = null
+
+    private fun setScreen(
+        uiState: DetailUiState,
+        showNavigateUp: Boolean = true,
+        playingTrailer: Trailer? = null,
+    ) {
         composeRule.setContent {
             CineScopeTheme {
                 DetailScreen(
@@ -64,6 +74,13 @@ class DetailScreenTest {
                     onOpenUrl = { openedUrl = it },
                     onMovieClick = { movieClicked = it },
                     showNavigateUp = showNavigateUp,
+                    playingTrailer = playingTrailer,
+                    onClosePlayer = { closedPlayer++ },
+                    onOpenInYouTube = { openedInYouTube = it },
+                    // A stand-in for YouTube's WebView player.
+                    trailerPlayer = { trailer, modifier ->
+                        Text("playing ${trailer.key}", modifier)
+                    },
                 )
             }
         }
@@ -158,6 +175,15 @@ class DetailScreenTest {
         )
         composeRule.onNodeWithTag(DetailTestTags.PLAY_TRAILER).performClick()
         assertEquals(trailer, trailerClicked)
+    }
+
+    @Test
+    fun trailersRow_listsOnlyPlayableTrailers() {
+        val vimeo = Trailer(trailerId = "v", key = "123456789", site = "Vimeo", name = "On Vimeo")
+        setScreen(DetailUiState(movie = movie, details = details(trailers = listOf(vimeo))))
+        composeRule.onNodeWithText("Trailers").assertDoesNotExist()
+        composeRule.onNodeWithText("On Vimeo").assertDoesNotExist()
+        composeRule.onNodeWithTag(DetailTestTags.PLAY_TRAILER).assertDoesNotExist()
     }
 
     @Test
@@ -291,5 +317,35 @@ class DetailScreenTest {
         composeRule.onAllNodesWithTag(DetailTestTags.RECOMMENDATIONS).assertCountEquals(1)
         composeRule.onNodeWithContentDescription(related.originalTitle).performClick()
         assertEquals(related.movieId, movieClicked?.movieId)
+    }
+
+    @Test
+    fun noTrailerPlaying_showsNoPlayer() {
+        setScreen(DetailUiState(movie = movie, details = details(trailers = listOf(trailer))))
+        composeRule.onNodeWithTag(DetailTestTags.PLAYER).assertDoesNotExist()
+    }
+
+    @Test
+    fun playingTrailer_showsThePlayerUnderTheHero() {
+        setScreen(
+            DetailUiState(movie = movie, details = details(trailers = listOf(trailer))),
+            playingTrailer = trailer,
+        )
+        composeRule.onNodeWithText("playing YoHD9XEInc0").assertIsDisplayed()
+        composeRule.onNodeWithTag(DetailTestTags.PLAYER).assertIsDisplayed()
+        composeRule.onNodeWithTag(DetailTestTags.PLAYER)
+            .assert(hasAnyDescendant(hasText(trailer.name!!)))
+    }
+
+    @Test
+    fun player_opensInYouTubeAndCloses() {
+        setScreen(
+            DetailUiState(movie = movie, details = details(trailers = listOf(trailer))),
+            playingTrailer = trailer,
+        )
+        composeRule.onNodeWithTag(DetailTestTags.OPEN_IN_YOUTUBE).performClick()
+        assertEquals(trailer, openedInYouTube)
+        composeRule.onNodeWithContentDescription("Close player").performClick()
+        assertEquals(1, closedPlayer)
     }
 }

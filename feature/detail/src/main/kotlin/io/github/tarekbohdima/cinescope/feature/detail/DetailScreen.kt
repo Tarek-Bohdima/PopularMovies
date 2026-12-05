@@ -33,16 +33,20 @@ import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledTonalIconToggleButton
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedCard
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -54,6 +58,7 @@ import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.platform.testTag
@@ -68,6 +73,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.withLink
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -109,6 +115,9 @@ private val PosterOverlap = 72.dp
 private val TrailerCardWidth = 240.dp
 internal val ScreenPadding = 16.dp
 
+/** The player's item, right after the hero. */
+private const val PLAYER_INDEX = 1
+
 /**
  * Stateful entry point: creates this movie's [DetailViewModel] and renders [DetailScreen].
  * [showNavigateUp] is false when the screen sits beside its list in a two-pane layout.
@@ -129,11 +138,26 @@ fun DetailRoute(
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val trailerLauncher = rememberTrailerLauncher()
     val uriHandler = LocalUriHandler.current
+    // Which trailer plays in the app: UI state, kept across process death.
+    var playingKey by rememberSaveable { mutableStateOf<String?>(null) }
+    val openInYouTube = { key: String ->
+        playingKey = null
+        trailerLauncher.launch(key)
+    }
     DetailScreen(
         uiState = uiState,
         onNavigateUp = onNavigateUp,
         onToggleFavorite = viewModel::toggleFavorite,
-        onTrailerClick = { trailer -> trailer.key?.let(trailerLauncher::launch) },
+        onTrailerClick = { trailer -> playingKey = trailer.key },
+        playingTrailer = uiState.trailers.firstOrNull { it.key == playingKey },
+        onClosePlayer = { playingKey = null },
+        onOpenInYouTube = { trailer -> trailer.key?.let(openInYouTube) },
+        trailerPlayer = { trailer, playerModifier ->
+            trailer.key?.let { key ->
+                // YouTube won't play it here (e.g. embedding disabled): its app or the browser.
+                YouTubeTrailerPlayer(key, onCantPlay = { openInYouTube(key) }, playerModifier)
+            }
+        },
         onOpenUrl = { url ->
             // No browser installed (or the URL is rejected): log instead of crashing.
             runCatching { uriHandler.openUri(url) }.onFailure { Timber.w(it, "Can't open %s", url) }
@@ -147,8 +171,12 @@ fun DetailRoute(
 /**
  * A full-bleed backdrop hero that scrolls with parallax, then actions, ratings, the overview
  * with genres, crew and money, where to watch, cast, trailers, reviews and related movies
- * ([onMovieClick] opens one). Sections from the details call appear once it answers. The top bar is transparent over the backdrop and fills in, with the
- * title, once the hero has scrolled away.
+ * ([onMovieClick] opens one). Sections from the details call appear once it answers. The top
+ * bar is transparent over the backdrop and fills in, with the title, once the hero has scrolled
+ * away.
+ *
+ * [playingTrailer] plays under the hero in [trailerPlayer], a slot so previews and tests don't
+ * need YouTube's WebView player; [onTrailerClick] asks to play one.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -161,6 +189,10 @@ fun DetailScreen(
     onOpenUrl: (String) -> Unit = {},
     onMovieClick: (Movie) -> Unit = {},
     showNavigateUp: Boolean = true,
+    playingTrailer: Trailer? = null,
+    onClosePlayer: () -> Unit = {},
+    onOpenInYouTube: (Trailer) -> Unit = {},
+    trailerPlayer: @Composable (Trailer, Modifier) -> Unit = { _, _ -> },
 ) {
     val listState = rememberLazyListState()
     val heroScrolledAway by remember {
@@ -177,6 +209,7 @@ fun DetailScreen(
         },
     ) { innerPadding ->
         val layoutDirection = LocalLayoutDirection.current
+        ScrollToPlayer(listState, playingTrailer?.key, innerPadding.calculateTopPadding())
         // The hero draws behind the status bar and the transparent top bar, so no top padding.
         LazyColumn(
             state = listState,
@@ -193,6 +226,7 @@ fun DetailScreen(
             item(key = "hero", contentType = "hero") {
                 Hero(uiState.movie, uiState.details?.runtimeMinutes, listState)
             }
+            playingTrailer?.let { playerItem(it, onClosePlayer, onOpenInYouTube, trailerPlayer) }
             item(key = "actions", contentType = "actions") {
                 ActionRow(
                     isFavorite = uiState.isFavorite,
@@ -214,6 +248,38 @@ fun DetailScreen(
     }
 }
 
+/** The trailer playing, right under the hero (at [PLAYER_INDEX]). */
+private fun LazyListScope.playerItem(
+    trailer: Trailer,
+    onClose: () -> Unit,
+    onOpenInYouTube: (Trailer) -> Unit,
+    player: @Composable (Trailer, Modifier) -> Unit,
+) = item(key = "player", contentType = "player") {
+    TrailerPlayerCard(
+        trailer = trailer,
+        onClose = onClose,
+        onOpenInYouTube = { onOpenInYouTube(trailer) },
+        player = player,
+    )
+}
+
+/**
+ * Brings the player into view when trailer [playingKey] starts: it sits right under the hero, and
+ * stops just below the top bar ([topBarHeight]), which the list scrolls under. Once per start: a
+ * screen rebuilt while it plays (rotation, process restore, back to the tab) keeps its scroll.
+ */
+@Composable
+private fun ScrollToPlayer(listState: LazyListState, playingKey: String?, topBarHeight: Dp) {
+    val playerTop = with(LocalDensity.current) { (topBarHeight + ScreenPadding).roundToPx() }
+    var scrolledTo by rememberSaveable { mutableStateOf<String?>(null) }
+    LaunchedEffect(playingKey) {
+        if (playingKey != null && playingKey != scrolledTo) {
+            listState.animateScrollToItem(PLAYER_INDEX, -playerTop)
+        }
+        scrolledTo = playingKey
+    }
+}
+
 /** The sections that need the details call, each only when it has something to show. */
 private fun LazyListScope.detailSections(
     uiState: DetailUiState,
@@ -228,9 +294,10 @@ private fun LazyListScope.detailSections(
     if (details.cast.isNotEmpty()) {
         item(key = "cast", contentType = "cast") { Cast(details.cast) }
     }
-    if (details.trailers.isNotEmpty()) {
+    // The playable ones only, like "Play trailer" and the player.
+    if (uiState.trailers.isNotEmpty()) {
         item(key = "trailers", contentType = "trailers") {
-            Trailers(details.trailers, onTrailerClick)
+            Trailers(uiState.trailers, onTrailerClick)
         }
     }
     if (details.reviews.isNotEmpty()) {
@@ -498,6 +565,56 @@ private val RatingSource.label: Int
         RatingSource.TMDB -> R.string.rating_source_tmdb
     }
 
+/** The trailer playing in the app, with a way out to YouTube and a close button. */
+@Composable
+private fun TrailerPlayerCard(
+    trailer: Trailer,
+    onClose: () -> Unit,
+    onOpenInYouTube: () -> Unit,
+    player: @Composable (Trailer, Modifier) -> Unit,
+) {
+    Column(
+        modifier = Modifier
+            .padding(horizontal = ScreenPadding)
+            .testTag(DetailTestTags.PLAYER),
+    ) {
+        Box(
+            Modifier
+                .fillMaxWidth()
+                .aspectRatio(VIDEO_ASPECT_RATIO)
+                .clip(MaterialTheme.shapes.medium)
+                .background(Color.Black),
+        ) {
+            // Keyed by video: another trailer gets a fresh player.
+            key(trailer.key) { player(trailer, Modifier.fillMaxSize()) }
+        }
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(
+                text = trailer.name.orEmpty(),
+                style = MaterialTheme.typography.titleSmall,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.weight(1f),
+            )
+            TextButton(
+                onClick = onOpenInYouTube,
+                modifier = Modifier.testTag(DetailTestTags.OPEN_IN_YOUTUBE),
+            ) {
+                Text(stringResource(R.string.open_in_youtube))
+            }
+            IconButton(
+                onClick = onClose,
+                modifier = Modifier.testTag(DetailTestTags.CLOSE_PLAYER),
+            ) {
+                Icon(
+                    painter = painterResource(CineScopeIcons.Close),
+                    contentDescription = stringResource(R.string.close_player),
+                )
+            }
+        }
+    }
+}
+
 /** Trailer thumbnails in a row; tapping one plays it. */
 @Composable
 private fun Trailers(trailers: List<Trailer>, onTrailerClick: (Trailer) -> Unit) {
@@ -641,6 +758,9 @@ object DetailTestTags {
     const val REVIEW_TEXT = "review_text"
     const val ROTTEN_TOMATOES_LINK = "rotten_tomatoes_link"
     const val RELEASE_AND_RUNTIME = "release_and_runtime"
+    const val PLAYER = "trailer_player"
+    const val OPEN_IN_YOUTUBE = "open_in_youtube"
+    const val CLOSE_PLAYER = "close_player"
     const val TAGLINE = "tagline"
     const val GENRES = "genres"
     const val CREW = "crew"
@@ -692,7 +812,9 @@ private fun DetailScreenPreview() {
                             commentId = "r1",
                         ),
                     ),
-                    trailers = listOf(Trailer(trailerId = "t1", key = "k", name = "Final Trailer")),
+                    trailers = listOf(
+                        Trailer(trailerId = "t1", key = "8hP9D6kZseM", name = "Final Trailer"),
+                    ),
                 ),
                 ratings = MovieRatings(
                     ratings = listOf(

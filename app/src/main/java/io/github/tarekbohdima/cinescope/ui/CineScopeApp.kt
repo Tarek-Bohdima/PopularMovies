@@ -17,8 +17,10 @@ import androidx.compose.material3.adaptive.navigationsuite.NavigationSuiteScaffo
 import androidx.compose.material3.adaptive.navigationsuite.rememberNavigationSuiteScaffoldState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
@@ -112,8 +114,12 @@ internal fun AppScaffold(
             }
         },
     ) {
+        // Read through state: decorated entries are remembered, so a plain capture would keep
+        // the value from when each entry was created (a rotated phone kept its up arrow
+        // beside the list).
+        val currentTwoPane by rememberUpdatedState(twoPane)
         val entryProvider = { route: Route ->
-            NavEntry(route, metadata = paneMetadata(route)) { screen(route, twoPane) }
+            NavEntry(route, metadata = paneMetadata(route)) { screen(route, currentTwoPane) }
         }
         // Each tab's stack is decorated on its own, so a tab that isn't on screen keeps its
         // entries' saved state and ViewModels (a search, a scroll position) until they are
