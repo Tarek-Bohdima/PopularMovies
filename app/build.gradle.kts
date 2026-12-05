@@ -16,7 +16,7 @@ val myTMDBApiKey: String by project
 
 android {
     namespace = "com.example.android.popularmovies2"
-    compileSdk = 36
+    compileSdk = 37
 
     defaultConfig {
         applicationId = "com.example.android.popularmovies2"
@@ -53,13 +53,6 @@ android {
         viewBinding = true
     }
 
-    lint {
-        // Timber 4.7.1's WrongTimberUsageDetector calls Context.getMainProject() which is
-        // forbidden during module analysis on AGP 7.x — produces LintError, not a real issue.
-        // Timber is slated for replacement, so we don't bump just for lint.
-        disable += setOf("LintError")
-    }
-
     testOptions {
         unitTests.isReturnDefaultValues = true
     }
@@ -80,7 +73,8 @@ dependencies {
     // Coroutines
     implementation(libs.kotlinx.coroutines.android)
 
-    // Retrofit / OkHttp
+    // Retrofit / OkHttp (OkHttp version pinned by its BOM; Retrofit 3 is built against OkHttp 4.12)
+    implementation(platform(libs.square.okhttp.bom))
     implementation(libs.bundles.retrofit)
 
     // Room
@@ -93,6 +87,7 @@ dependencies {
 
     // Image loading
     implementation(libs.coil)
+    implementation(libs.coil.network.okhttp)
 
     implementation(libs.timber)
     implementation(libs.expandable.textview)
@@ -197,4 +192,12 @@ kotlin {
     compilerOptions {
         jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17)
     }
+}
+
+// Lint analysis of test sources reads kapt's generated stubs (build/tmp/kapt3/stubs/*) without
+// declaring a task dependency on them, so when both run in one invocation lint can parse a stub
+// mid-rewrite and crash ("Error while resolving FirRegularClassImpl"). Order them explicitly.
+// Remove together with kapt in the KSP migration (#35).
+tasks.named { it.startsWith("lintAnalyze") }.configureEach {
+    mustRunAfter(tasks.named { it.startsWith("kapt") })
 }

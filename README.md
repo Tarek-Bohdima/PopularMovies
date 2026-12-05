@@ -23,14 +23,14 @@ Every cross-layer dependency is an interface; the concrete is bound in a Hilt mo
 
 | Concern | Choice |
 |---|---|
-| Language / SDK | Kotlin 2.2 · `minSdk` 26 · `compileSdk` / `targetSdk` 36 |
-| Build | Gradle 9.4 (Kotlin DSL) · version catalog (`gradle/libs.versions.toml`) · AGP 9.2 |
-| DI | **Hilt** 2.56 |
+| Language / SDK | Kotlin 2.4 · `minSdk` 26 · `targetSdk` 36 · `compileSdk` 37 |
+| Build | Gradle 9.9 (Kotlin DSL) · version catalog (`gradle/libs.versions.toml`) · AGP 9.5 |
+| DI | **Hilt** 2.61 |
 | Async | **Coroutines + Flow / StateFlow** — no RxJava, no LiveData |
-| Networking | Retrofit 2.11 `suspend` + OkHttp + `converter-kotlinx-serialization` |
+| Networking | Retrofit 3.0 `suspend` + OkHttp 5 + `converter-kotlinx-serialization` |
 | JSON | **kotlinx.serialization** 1.7 (compile-time, no reflection) |
-| Local persistence | Room 2.7 — DAO reads return `Flow`, writes are `suspend` |
-| Image loading | **Coil** 2.7, hidden behind a `ui.image.ImageLoader` interface |
+| Local persistence | Room 2.8 — DAO reads return `Flow`, writes are `suspend` |
+| Image loading | **Coil** 3.6, hidden behind a `ui.image.ImageLoader` interface |
 | Connectivity | `NetworkMonitor` interface wrapping `ConnectivityManager.NetworkCallback` as `Flow<Boolean>` |
 | Coverage | **Kover** (≥60% line gate in CI) |
 | UI (last legacy lane) | XML layouts + DataBinding/ViewBinding + two Activities — Compose + Navigation-Compose migration pending |

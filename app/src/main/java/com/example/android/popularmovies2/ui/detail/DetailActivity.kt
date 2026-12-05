@@ -24,6 +24,7 @@ import com.example.android.popularmovies2.databinding.ActivityDetailBinding
 import com.example.android.popularmovies2.ui.list.MainActivity.Companion.MOVIE_OBJECT
 import com.example.android.popularmovies2.ui.applySystemBarInsetsAsPadding
 import com.example.android.popularmovies2.ui.enableEdgeToEdgeWithDarkStatusBar
+import com.example.android.popularmovies2.ui.offsetContentBelowActionBar
 import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.launch
 import timber.log.Timber
@@ -46,6 +47,7 @@ class DetailActivity : AppCompatActivity() {
         super.onCreate(savedInstanceState)
         activityDetailBinding = DataBindingUtil.setContentView(this, R.layout.activity_detail)
         activityDetailBinding.lifecycleOwner = this
+        offsetContentBelowActionBar()
         activityDetailBinding.root.applySystemBarInsetsAsPadding()
         supportActionBar?.setDisplayHomeAsUpEnabled(true)
 
