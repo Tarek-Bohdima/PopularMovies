@@ -279,6 +279,21 @@ object CineScopeIcons {
     @DrawableRes val Search: Int = R.drawable.ic_search
 
     @DrawableRes val Close: Int = R.drawable.ic_close
+
+    @DrawableRes val MoreVert: Int = R.drawable.ic_more_vert
+
+    /** Not on the watchlist. */
+    @DrawableRes val BookmarkBorder: Int = R.drawable.ic_bookmark_border
+
+    /** On the watchlist, to watch. */
+    @DrawableRes val Bookmark: Int = R.drawable.ic_bookmark
+
+    /** On the watchlist, watched. */
+    @DrawableRes val Watched: Int = R.drawable.ic_check_circle
+
+    @DrawableRes val Sort: Int = R.drawable.ic_sort
+
+    @DrawableRes val Share: Int = R.drawable.ic_share
 }
 
 /** The top bar's "up" arrow. */

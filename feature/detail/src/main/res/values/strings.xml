@@ -9,6 +9,14 @@
     <string name="add_to_favorites">Add to favorites</string>
     <string name="remove_from_favorites">Remove from favorites</string>
     <string name="play_trailer">Play trailer</string>
+    <string name="watchlist_add">Add to watchlist</string>
+    <string name="watchlist_on_want_to_watch">On your watchlist: want to watch</string>
+    <string name="watchlist_on_watched">On your watchlist: watched</string>
+    <string name="watchlist_want_to_watch">Want to watch</string>
+    <string name="watchlist_watched">Watched</string>
+    <string name="watchlist_remove">Remove from watchlist</string>
+    <string name="share">Share</string>
+    <string name="share_text">%1$s on TMDb: %2$s</string>
     <string name="ratings_title">Ratings</string>
     <string name="rating_source_imdb">IMDb</string>
     <string name="rating_source_rotten_tomatoes">Rotten Tomatoes</string>

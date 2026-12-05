@@ -3,12 +3,14 @@ package io.github.tarekbohdima.cinescope.feature.detail
 import io.github.tarekbohdima.cinescope.core.data.FavoritesRepository
 import io.github.tarekbohdima.cinescope.core.data.MovieRepository
 import io.github.tarekbohdima.cinescope.core.data.RatingsRepository
+import io.github.tarekbohdima.cinescope.core.data.WatchlistRepository
 import io.github.tarekbohdima.cinescope.core.model.MovieDetails
 import io.github.tarekbohdima.cinescope.core.model.MovieRatings
 import io.github.tarekbohdima.cinescope.core.model.Rating
 import io.github.tarekbohdima.cinescope.core.model.RatingSource
 import io.github.tarekbohdima.cinescope.core.model.Review
 import io.github.tarekbohdima.cinescope.core.model.Trailer
+import io.github.tarekbohdima.cinescope.core.model.WatchStatus
 import io.github.tarekbohdima.cinescope.core.testing.MainDispatcherRule
 import io.github.tarekbohdima.cinescope.core.testing.sampleMovie
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -41,6 +43,8 @@ class DetailViewModelTest {
     private val movieRepository = mock<MovieRepository>()
     private val favoritesRepository = mock<FavoritesRepository>()
     private val ratingsRepository = mock<RatingsRepository>()
+    private val watchlistRepository = mock<WatchlistRepository>()
+    private val watchStatus = MutableStateFlow<WatchStatus?>(null)
     private val seedMovie = sampleMovie(42)
     private val movieId = seedMovie.movieId
     private val isFavorite = MutableStateFlow(false)
@@ -54,6 +58,7 @@ class DetailViewModelTest {
     @Before
     fun setUp() = runTest {
         whenever(favoritesRepository.isFavorite(movieId)).thenReturn(isFavorite)
+        whenever(watchlistRepository.status(movieId)).thenReturn(watchStatus)
         whenever(movieRepository.details(movieId)).thenReturn(details)
         stubRatings(MovieRatings())
     }
@@ -71,8 +76,13 @@ class DetailViewModelTest {
         }
     }
 
-    private fun newViewModel() =
-        DetailViewModel(seedMovie, movieRepository, favoritesRepository, ratingsRepository)
+    private fun newViewModel() = DetailViewModel(
+        seedMovie,
+        movieRepository,
+        favoritesRepository,
+        ratingsRepository,
+        watchlistRepository,
+    )
 
     private fun TestScope.collect(vm: DetailViewModel) {
         backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { vm.uiState.collect {} }
@@ -176,6 +186,30 @@ class DetailViewModelTest {
         vm.toggleFavorite()
         verify(favoritesRepository).remove(seedMovie)
         verify(favoritesRepository, never()).add(seedMovie)
+    }
+
+    @Test
+    fun watchStatus_followsRepository() = runTest(UnconfinedTestDispatcher()) {
+        val vm = newViewModel()
+        collect(vm)
+        assertNull(vm.uiState.value.watchStatus)
+
+        watchStatus.value = WatchStatus.WATCHED
+        assertEquals(WatchStatus.WATCHED, vm.uiState.value.watchStatus)
+    }
+
+    @Test
+    fun setWatchStatus_storesItForThisMovie() = runTest(UnconfinedTestDispatcher()) {
+        val vm = newViewModel()
+        vm.setWatchStatus(WatchStatus.WANT_TO_WATCH)
+        vm.setWatchStatus(null)
+        verify(watchlistRepository).setStatus(seedMovie, WatchStatus.WANT_TO_WATCH)
+        verify(watchlistRepository).setStatus(seedMovie, null)
+    }
+
+    @Test
+    fun shareLink_isTheMoviesTmdbPage() {
+        assertEquals("https://www.themoviedb.org/movie/42", tmdbMovieUrl(42))
     }
 
     @Test

@@ -16,6 +16,9 @@ import io.github.tarekbohdima.cinescope.core.database.RatingsDao
 import io.github.tarekbohdima.cinescope.core.database.RatingsLocalDataSource
 import io.github.tarekbohdima.cinescope.core.database.RoomFavoritesLocalDataSource
 import io.github.tarekbohdima.cinescope.core.database.RoomRatingsLocalDataSource
+import io.github.tarekbohdima.cinescope.core.database.RoomWatchlistLocalDataSource
+import io.github.tarekbohdima.cinescope.core.database.WatchlistDao
+import io.github.tarekbohdima.cinescope.core.database.WatchlistLocalDataSource
 import javax.inject.Singleton
 
 @Module
@@ -29,6 +32,10 @@ internal interface DatabaseModule {
     @Binds
     @Singleton
     fun bindRatingsLocalDataSource(impl: RoomRatingsLocalDataSource): RatingsLocalDataSource
+
+    @Binds
+    @Singleton
+    fun bindWatchlistLocalDataSource(impl: RoomWatchlistLocalDataSource): WatchlistLocalDataSource
 
     companion object {
         @Provides
@@ -46,5 +53,8 @@ internal interface DatabaseModule {
 
         @Provides
         fun ratingsDao(appDatabase: AppDatabase): RatingsDao = appDatabase.ratingsDao()
+
+        @Provides
+        fun watchlistDao(appDatabase: AppDatabase): WatchlistDao = appDatabase.watchlistDao()
     }
 }

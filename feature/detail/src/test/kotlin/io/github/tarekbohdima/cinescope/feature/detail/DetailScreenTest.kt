@@ -3,6 +3,7 @@ package io.github.tarekbohdima.cinescope.feature.detail
 import android.app.Application
 import androidx.compose.material3.Text
 import androidx.compose.ui.test.assert
+import androidx.compose.ui.test.assertContentDescriptionEquals
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsOff
@@ -30,6 +31,7 @@ import io.github.tarekbohdima.cinescope.core.model.Review
 import io.github.tarekbohdima.cinescope.core.model.Trailer
 import io.github.tarekbohdima.cinescope.core.model.WatchProvider
 import io.github.tarekbohdima.cinescope.core.model.WatchProviders
+import io.github.tarekbohdima.cinescope.core.model.WatchStatus
 import io.github.tarekbohdima.cinescope.core.testing.sampleMovie
 import org.junit.Assert.assertEquals
 import org.junit.Rule
@@ -57,6 +59,8 @@ class DetailScreenTest {
     ) = MovieDetails(movieId = movie.movieId, trailers = trailers, reviews = reviews)
 
     private var closedPlayer = 0
+    private val watchStatusSet = mutableListOf<WatchStatus?>()
+    private var shared = 0
     private var openedInYouTube: Trailer? = null
 
     private fun setScreen(
@@ -81,6 +85,8 @@ class DetailScreenTest {
                     trailerPlayer = { trailer, modifier ->
                         Text("playing ${trailer.key}", modifier)
                     },
+                    onSetWatchStatus = { watchStatusSet.add(it) },
+                    onShare = { shared++ },
                 )
             }
         }
@@ -184,6 +190,42 @@ class DetailScreenTest {
         composeRule.onNodeWithText("Trailers").assertDoesNotExist()
         composeRule.onNodeWithText("On Vimeo").assertDoesNotExist()
         composeRule.onNodeWithTag(DetailTestTags.PLAY_TRAILER).assertDoesNotExist()
+    }
+
+    @Test
+    fun watchlist_addsAMovieToWantToWatch() {
+        setScreen(DetailUiState(movie = movie))
+        composeRule.onNodeWithContentDescription("Add to watchlist").performClick()
+        composeRule.onNodeWithText("Remove from watchlist").assertDoesNotExist()
+        composeRule.onNodeWithText("Want to watch").performClick()
+        assertEquals(listOf(WatchStatus.WANT_TO_WATCH), watchStatusSet)
+    }
+
+    @Test
+    fun watchlist_movesAndRemovesAMovieOnIt() {
+        setScreen(DetailUiState(movie = movie, watchStatus = WatchStatus.WANT_TO_WATCH))
+        val button = composeRule.onNodeWithTag(DetailTestTags.WATCHLIST)
+        button.assertContentDescriptionEquals("On your watchlist: want to watch")
+        button.performClick()
+        composeRule.onNodeWithText("Watched").performClick()
+        button.performClick()
+        composeRule.onNodeWithText("Remove from watchlist").performClick()
+        assertEquals(listOf(WatchStatus.WATCHED, null), watchStatusSet)
+    }
+
+    @Test
+    fun watchlist_choosingTheCurrentStatusChangesNothing() {
+        setScreen(DetailUiState(movie = movie, watchStatus = WatchStatus.WATCHED))
+        composeRule.onNodeWithTag(DetailTestTags.WATCHLIST).performClick()
+        composeRule.onNodeWithText("Watched").performClick()
+        assertEquals(emptyList<WatchStatus?>(), watchStatusSet)
+    }
+
+    @Test
+    fun share_reportsTheClick() {
+        setScreen(DetailUiState(movie = movie))
+        composeRule.onNodeWithContentDescription("Share").performClick()
+        assertEquals(1, shared)
     }
 
     @Test
