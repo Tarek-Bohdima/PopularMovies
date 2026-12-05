@@ -6,42 +6,45 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.googlefonts.Font
 import androidx.compose.ui.text.googlefonts.GoogleFont
-import androidx.compose.ui.unit.sp
 import io.github.tarekbohdima.cinescope.core.designsystem.R
 
-// Downloadable font via Google Play services, as the XML `@font/amaranth` provider font was.
-// Falls back to the default family while it downloads or when Play services are absent.
+// Downloadable font via Google Play services. Falls back to the default family while it
+// downloads or when Play services are absent.
 private val fontProvider = GoogleFont.Provider(
     providerAuthority = "com.google.android.gms.fonts",
     providerPackage = "com.google.android.gms",
     certificates = R.array.com_google_android_gms_fonts_certs,
 )
 
-private val amaranth = GoogleFont("Amaranth")
+private val outfit = GoogleFont("Outfit")
 
-internal val AmaranthFontFamily = FontFamily(
-    Font(googleFont = amaranth, fontProvider = fontProvider),
-    Font(googleFont = amaranth, fontProvider = fontProvider, weight = FontWeight.Bold),
+/** Outfit: a geometric display face for titles and headings; body text keeps the platform font. */
+internal val OutfitFontFamily = FontFamily(
+    Font(googleFont = outfit, fontProvider = fontProvider, weight = FontWeight.Normal),
+    Font(googleFont = outfit, fontProvider = fontProvider, weight = FontWeight.Medium),
+    Font(googleFont = outfit, fontProvider = fontProvider, weight = FontWeight.SemiBold),
+    Font(googleFont = outfit, fontProvider = fontProvider, weight = FontWeight.Bold),
 )
 
-// Detail-screen text styles mirror the old detail_text_{large,medium,small} styles
-// (AppCompat Large/Medium/Small = 22/18/14sp, Amaranth). App-bar and menu styles keep the
-// Material 3 defaults (Roboto), as the action bar did.
+private val defaults = Typography()
+
+private fun TextStyle.outfit(weight: FontWeight) =
+    copy(fontFamily = OutfitFontFamily, fontWeight = weight)
+
 internal val CineScopeTypography = Typography(
-    headlineSmall = TextStyle(
-        fontFamily = AmaranthFontFamily,
-        fontWeight = FontWeight.Bold,
-        fontSize = 22.sp,
-        lineHeight = 28.sp,
-    ),
-    titleMedium = TextStyle(
-        fontFamily = AmaranthFontFamily,
-        fontSize = 18.sp,
-        lineHeight = 24.sp,
-    ),
-    bodyMedium = TextStyle(
-        fontFamily = AmaranthFontFamily,
-        fontSize = 14.sp,
-        lineHeight = 20.sp,
-    ),
+    displayLarge = defaults.displayLarge.outfit(FontWeight.Bold),
+    displayMedium = defaults.displayMedium.outfit(FontWeight.Bold),
+    displaySmall = defaults.displaySmall.outfit(FontWeight.Bold),
+    headlineLarge = defaults.headlineLarge.outfit(FontWeight.SemiBold),
+    headlineMedium = defaults.headlineMedium.outfit(FontWeight.SemiBold),
+    headlineSmall = defaults.headlineSmall.outfit(FontWeight.SemiBold),
+    titleLarge = defaults.titleLarge.outfit(FontWeight.SemiBold),
+    titleMedium = defaults.titleMedium.outfit(FontWeight.Medium),
+    titleSmall = defaults.titleSmall.outfit(FontWeight.Medium),
+    bodyLarge = defaults.bodyLarge,
+    bodyMedium = defaults.bodyMedium,
+    bodySmall = defaults.bodySmall,
+    labelLarge = defaults.labelLarge.copy(fontWeight = FontWeight.SemiBold),
+    labelMedium = defaults.labelMedium,
+    labelSmall = defaults.labelSmall,
 )

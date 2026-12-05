@@ -45,8 +45,20 @@ object TmdbImages {
 
     fun posterUrl(path: String): String? = url("w185", path)
 
+    /** A larger poster for cards in grids and rows. */
+    fun cardPosterUrl(path: String): String? = url("w342", path)
+
     fun backdropUrl(path: String): String? = url("w500", path)
+
+    /** A wide backdrop for the home hero carousel and the detail header. */
+    fun heroBackdropUrl(path: String): String? = url("w780", path)
 
     private fun url(size: String, path: String): String? =
         path.takeIf { it.isNotBlank() }?.let { "$BASE_URL/$size/${it.removePrefix("/")}" }
+}
+
+/** YouTube thumbnails for trailer cards (public, keyless image host). */
+object YouTubeImages {
+    fun thumbnailUrl(videoKey: String): String =
+        "https://img.youtube.com/vi/$videoKey/hqdefault.jpg"
 }

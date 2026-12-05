@@ -37,7 +37,7 @@ class DetailScreenTest {
     private var trailerClicked: Trailer? = null
     private var openedUrl: String? = null
 
-    private fun setScreen(uiState: DetailUiState) {
+    private fun setScreen(uiState: DetailUiState, showNavigateUp: Boolean = true) {
         composeRule.setContent {
             CineScopeTheme {
                 DetailScreen(
@@ -46,16 +46,25 @@ class DetailScreenTest {
                     onToggleFavorite = { toggled++ },
                     onTrailerClick = { trailerClicked = it },
                     onOpenUrl = { openedUrl = it },
+                    showNavigateUp = showNavigateUp,
                 )
             }
         }
     }
 
+    /** The hero fills the first screen; the ratings are below it. */
+    private fun scrollToRatings() {
+        composeRule.onNodeWithTag(DetailTestTags.LIST).performScrollToNode(hasText("Ratings"))
+    }
+
     @Test
     fun showsMovieDetails() {
         setScreen(DetailUiState(movie = movie))
+        composeRule.onNodeWithText(movie.originalTitle).assertIsDisplayed()
         composeRule.onNodeWithText(movie.releaseDate).assertIsDisplayed()
+        composeRule.onNodeWithTag(DetailTestTags.LIST).performScrollToNode(hasText(movie.overview))
         composeRule.onNodeWithText(movie.overview).assertIsDisplayed()
+        composeRule.onNodeWithTag(DetailTestTags.PLAY_TRAILER).assertDoesNotExist()
         composeRule.onNodeWithText("Reviews").assertDoesNotExist()
         composeRule.onNodeWithText("Trailers").assertDoesNotExist()
         composeRule.onNodeWithText("Ratings").assertDoesNotExist()
@@ -71,6 +80,7 @@ class DetailScreenTest {
             ),
         )
         setScreen(DetailUiState(movie = movie, ratings = ratings))
+        scrollToRatings()
         composeRule.onNodeWithTag(DetailTestTags.ratingCard(RatingSource.IMDB)).assertIsDisplayed()
         composeRule.onNodeWithText("8.8/10").assertIsDisplayed()
         composeRule.onNodeWithText("74/100").assertIsDisplayed()
@@ -84,6 +94,7 @@ class DetailScreenTest {
     fun ratings_tmdbOnlyHasNoOmdbAttribution() {
         val ratings = MovieRatings(listOf(Rating(RatingSource.TMDB, "7.5/10", 75)))
         setScreen(DetailUiState(movie = movie, ratings = ratings))
+        scrollToRatings()
         composeRule.onNodeWithText("7.5/10").assertIsDisplayed()
         composeRule.onNodeWithText("External ratings from OMDb").assertDoesNotExist()
     }
@@ -92,6 +103,7 @@ class DetailScreenTest {
     fun rottenTomatoesLink_opensThePage() {
         val url = "https://www.rottentomatoes.com/m/inception/"
         setScreen(DetailUiState(movie = movie, ratings = MovieRatings(rottenTomatoesUrl = url)))
+        scrollToRatings()
         composeRule.onNodeWithTag(DetailTestTags.ROTTEN_TOMATOES_LINK).performClick()
         assertEquals(url, openedUrl)
     }
@@ -103,6 +115,7 @@ class DetailScreenTest {
             rottenTomatoesUrl = "https://rt",
         )
         setScreen(DetailUiState(movie = movie, ratings = ratings))
+        scrollToRatings()
         composeRule.onNodeWithText("87%").assertIsDisplayed()
         composeRule.onNodeWithTag(DetailTestTags.ROTTEN_TOMATOES_LINK).assertDoesNotExist()
     }
@@ -112,6 +125,20 @@ class DetailScreenTest {
         setScreen(DetailUiState(movie = movie))
         composeRule.onNodeWithContentDescription("Navigate up").performClick()
         assertEquals(1, navigatedUp)
+    }
+
+    @Test
+    fun besideItsList_hasNoUpArrow() {
+        setScreen(DetailUiState(movie = movie), showNavigateUp = false)
+        composeRule.onNodeWithContentDescription("Navigate up").assertDoesNotExist()
+    }
+
+    @Test
+    fun playTrailer_playsTheFirstPlayableTrailer() {
+        val noKey = Trailer(trailerId = "t0", key = null, name = "Broken")
+        setScreen(DetailUiState(movie = movie, trailers = listOf(noKey, trailer)))
+        composeRule.onNodeWithTag(DetailTestTags.PLAY_TRAILER).performClick()
+        assertEquals(trailer, trailerClicked)
     }
 
     @Test

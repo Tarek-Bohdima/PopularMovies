@@ -29,7 +29,7 @@ enableFeaturePreview("TYPESAFE_PROJECT_ACCESSORS")
 //   core:designsystem -> core:model; core:testing is test-only;
 //   baselineprofile instruments app (it is never a dependency of production code).
 include(":app")
-include(":feature:movies")
+include(":feature:home")
 include(":feature:detail")
 include(":core:data")
 include(":core:network")

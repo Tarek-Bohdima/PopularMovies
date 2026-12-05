@@ -6,8 +6,9 @@
     <string name="trailers_title">Trailers</string>
     <string name="expand_review">Show full review</string>
     <string name="collapse_review">Show less</string>
-    <string name="like_unlike">Like/Unlike</string>
-    <string name="navigate_up">Navigate up</string>
+    <string name="add_to_favorites">Add to favorites</string>
+    <string name="remove_from_favorites">Remove from favorites</string>
+    <string name="play_trailer">Play trailer</string>
     <string name="ratings_title">Ratings</string>
     <string name="rating_source_imdb">IMDb</string>
     <string name="rating_source_rotten_tomatoes">Rotten Tomatoes</string>

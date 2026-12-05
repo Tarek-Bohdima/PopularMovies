@@ -1,0 +1,18 @@
+<resources>
+    <string name="home_title">CineScope</string>
+    <string name="category_popular">Popular</string>
+    <string name="category_top_rated">Top rated</string>
+    <string name="favorites">Favorites</string>
+    <string name="offline_title">You\'re offline</string>
+    <string name="offline_body">Check your connection. Movies load as soon as you\'re back online.</string>
+    <string name="load_error_title">Couldn\'t load movies</string>
+    <string name="favorites_empty_title">No favorites yet</string>
+    <string name="favorites_empty_body">Tap the heart on a movie to keep it here.</string>
+    <string name="remove_all_favorites">Remove all favorites</string>
+    <string name="remove_all_favorites_confirm">Remove every movie from your favorites?</string>
+    <string name="remove">Remove</string>
+    <string name="cancel">Cancel</string>
+    <string name="more_options">More options</string>
+    <string name="navigate_up">Navigate up</string>
+    <string name="refresh">Refresh</string>
+</resources>

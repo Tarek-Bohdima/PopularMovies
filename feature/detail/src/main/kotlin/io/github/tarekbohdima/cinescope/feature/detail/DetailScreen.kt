@@ -1,52 +1,58 @@
 package io.github.tarekbohdima.cinescope.feature.detail
 
 import androidx.compose.animation.animateContentSize
-import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.calculateEndPadding
 import androidx.compose.foundation.layout.calculateStartPadding
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListState
+import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.AssistChip
+import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.FilledTonalIconToggleButton
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.IconToggleButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedCard
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.rotate
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.platform.testTag
@@ -64,32 +70,49 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import io.github.tarekbohdima.cinescope.core.designsystem.component.CineScopeIcons
 import io.github.tarekbohdima.cinescope.core.designsystem.component.MovieImage
+import io.github.tarekbohdima.cinescope.core.designsystem.component.NavigateUpButton
+import io.github.tarekbohdima.cinescope.core.designsystem.component.RatingBadge
 import io.github.tarekbohdima.cinescope.core.designsystem.component.TmdbImages
+import io.github.tarekbohdima.cinescope.core.designsystem.component.YouTubeImages
 import io.github.tarekbohdima.cinescope.core.designsystem.theme.CineScopeTheme
+import io.github.tarekbohdima.cinescope.core.designsystem.theme.ScoreColors
 import io.github.tarekbohdima.cinescope.core.model.Movie
 import io.github.tarekbohdima.cinescope.core.model.MovieRatings
 import io.github.tarekbohdima.cinescope.core.model.Rating
 import io.github.tarekbohdima.cinescope.core.model.RatingSource
 import io.github.tarekbohdima.cinescope.core.model.Review
 import io.github.tarekbohdima.cinescope.core.model.Trailer
+import io.github.tarekbohdima.cinescope.core.model.tmdbRating
 import timber.log.Timber
 
-private const val BACKDROP_ASPECT_RATIO = 16f / 9f
-private const val POSTER_ASPECT_RATIO = 400f / 576f
-private val PosterHeight = 185.dp
-private val MaxBackdropHeight = 240.dp
-private const val COLLAPSED_REVIEW_LINES = 2
+private const val POSTER_ASPECT_RATIO = 2f / 3f
+private const val VIDEO_ASPECT_RATIO = 16f / 9f
+private const val PARALLAX_FACTOR = 0.5f
+private const val COLLAPSED_REVIEW_LINES = 3
 private const val EXPANDED_ICON_ROTATION = 180f
-private const val HIGH_SCORE = 70
-private const val MIXED_SCORE = 50
-private val HighScoreColor = Color(0xFF66BB6A)
-private val MixedScoreColor = Color(0xFFFFCA28)
-private val LowScoreColor = Color(0xFFEF5350)
+private const val SCRIM_ALPHA = 0.45f
 
-/** Stateful entry point: creates this movie's [DetailViewModel] and renders [DetailScreen]. */
+/** The backdrop darkens behind the status bar and top bar, down to this fraction. */
+private const val TOP_SCRIM_END = 0.3f
+private val BackdropHeight = 280.dp
+private val PosterWidth = 112.dp
+private val PosterOverlap = 72.dp
+private val TrailerCardWidth = 240.dp
+private val ScreenPadding = 16.dp
+
+/**
+ * Stateful entry point: creates this movie's [DetailViewModel] and renders [DetailScreen].
+ * [showNavigateUp] is false when the screen sits beside its list in a two-pane layout.
+ */
 @Composable
-fun DetailRoute(movie: Movie, onNavigateUp: () -> Unit, modifier: Modifier = Modifier) {
+fun DetailRoute(
+    movie: Movie,
+    onNavigateUp: () -> Unit,
+    modifier: Modifier = Modifier,
+    showNavigateUp: Boolean = true,
+) {
     // One ViewModel per back-stack entry (rememberViewModelStoreNavEntryDecorator); the movie
     // is handed over through Hilt assisted injection.
     val viewModel = hiltViewModel<DetailViewModel, DetailViewModel.Factory>(
@@ -107,10 +130,16 @@ fun DetailRoute(movie: Movie, onNavigateUp: () -> Unit, modifier: Modifier = Mod
             // No browser installed (or the URL is rejected): log instead of crashing.
             runCatching { uriHandler.openUri(url) }.onFailure { Timber.w(it, "Can't open %s", url) }
         },
+        showNavigateUp = showNavigateUp,
         modifier = modifier,
     )
 }
 
+/**
+ * A full-bleed backdrop hero that scrolls with parallax, then actions, ratings, overview,
+ * trailers and reviews. The top bar is transparent over the backdrop and fills in, with the
+ * title, once the hero has scrolled away.
+ */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun DetailScreen(
@@ -120,50 +149,58 @@ fun DetailScreen(
     onTrailerClick: (Trailer) -> Unit,
     modifier: Modifier = Modifier,
     onOpenUrl: (String) -> Unit = {},
+    showNavigateUp: Boolean = true,
 ) {
+    val listState = rememberLazyListState()
+    val heroScrolledAway by remember {
+        derivedStateOf { listState.firstVisibleItemIndex > 0 }
+    }
     Scaffold(
         modifier = modifier,
-        topBar = { DetailTopBar(title = uiState.movie.originalTitle, onNavigateUp = onNavigateUp) },
+        topBar = {
+            DetailTopBar(
+                title = uiState.movie.originalTitle,
+                showTitle = heroScrolledAway,
+                onNavigateUp = onNavigateUp.takeIf { showNavigateUp },
+            )
+        },
     ) { innerPadding ->
         val layoutDirection = LocalLayoutDirection.current
+        // The hero draws behind the status bar and the transparent top bar, so no top padding.
         LazyColumn(
+            state = listState,
             modifier = Modifier
                 .fillMaxSize()
-                .padding(top = innerPadding.calculateTopPadding())
                 .testTag(DetailTestTags.LIST),
             contentPadding = PaddingValues(
                 start = innerPadding.calculateStartPadding(layoutDirection),
                 end = innerPadding.calculateEndPadding(layoutDirection),
-                bottom = innerPadding.calculateBottomPadding() + 16.dp,
+                bottom = innerPadding.calculateBottomPadding() + ScreenPadding,
             ),
+            verticalArrangement = Arrangement.spacedBy(24.dp),
         ) {
-            item(key = "header") {
-                Header(
-                    movie = uiState.movie,
+            item(key = "hero", contentType = "hero") { Hero(uiState.movie, listState) }
+            item(key = "actions", contentType = "actions") {
+                ActionRow(
                     isFavorite = uiState.isFavorite,
                     onToggleFavorite = onToggleFavorite,
+                    firstTrailer = uiState.trailers.firstOrNull { it.key != null },
+                    onTrailerClick = onTrailerClick,
                 )
             }
             if (uiState.ratings.ratings.isNotEmpty() || uiState.ratings.rottenTomatoesUrl != null) {
-                item(key = "ratings") { RatingsSection(uiState.ratings, onOpenUrl) }
-            }
-            item(key = "overview") { Overview(uiState.movie.overview) }
-            if (uiState.reviews.isNotEmpty()) {
-                item(key = "reviews_title") { SectionTitle(stringResource(R.string.reviews_title)) }
-                items(uiState.reviews) { review ->
-                    ReviewCard(review)
+                item(key = "ratings", contentType = "ratings") {
+                    RatingsSection(uiState.ratings, onOpenUrl)
                 }
             }
+            item(key = "overview", contentType = "overview") { Overview(uiState.movie.overview) }
             if (uiState.trailers.isNotEmpty()) {
-                item(key = "trailers_divider") {
-                    HorizontalDivider(Modifier.padding(horizontal = 8.dp, vertical = 8.dp))
+                item(key = "trailers", contentType = "trailers") {
+                    Trailers(uiState.trailers, onTrailerClick)
                 }
-                item(key = "trailers_title") {
-                    SectionTitle(stringResource(R.string.trailers_title))
-                }
-                items(uiState.trailers) { trailer ->
-                    TrailerRow(trailer = trailer, onClick = { onTrailerClick(trailer) })
-                }
+            }
+            if (uiState.reviews.isNotEmpty()) {
+                item(key = "reviews", contentType = "reviews") { Reviews(uiState.reviews) }
             }
         }
     }
@@ -171,110 +208,153 @@ fun DetailScreen(
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun DetailTopBar(title: String, onNavigateUp: () -> Unit) {
+private fun DetailTopBar(title: String, showTitle: Boolean, onNavigateUp: (() -> Unit)?) {
+    val colors = MaterialTheme.colorScheme
     TopAppBar(
-        title = { Text(title, maxLines = 1, overflow = TextOverflow.Ellipsis) },
+        title = {
+            if (showTitle) Text(title, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        },
         navigationIcon = {
-            IconButton(onClick = onNavigateUp) {
-                Icon(
-                    painter = painterResource(R.drawable.ic_arrow_back),
-                    contentDescription = stringResource(R.string.navigate_up),
-                )
+            if (onNavigateUp != null) {
+                // A scrim behind the arrow keeps it readable over a bright backdrop.
+                Surface(
+                    shape = CircleShape,
+                    color = if (showTitle) {
+                        Color.Transparent
+                    } else {
+                        Color.Black.copy(
+                            alpha = SCRIM_ALPHA,
+                        )
+                    },
+                    contentColor = if (showTitle) colors.onSurface else Color.White,
+                    modifier = Modifier.padding(start = 4.dp),
+                ) {
+                    NavigateUpButton(onNavigateUp)
+                }
             }
         },
         colors = TopAppBarDefaults.topAppBarColors(
-            containerColor = MaterialTheme.colorScheme.background,
-            titleContentColor = Color.White,
-            navigationIconContentColor = Color.White,
+            containerColor = if (showTitle) colors.surfaceContainer else Color.Transparent,
         ),
     )
 }
 
-/** Backdrop with the poster straddling its bottom edge; title, date, rating and favorite beside it. */
+/** The backdrop (with parallax), fading into the background, with the poster and title on it. */
 @Composable
-private fun Header(movie: Movie, isFavorite: Boolean, onToggleFavorite: () -> Unit) {
+private fun Hero(movie: Movie, listState: LazyListState) {
+    val background = MaterialTheme.colorScheme.background
     Box(Modifier.fillMaxWidth()) {
-        Column {
-            // 16:9 at full width, capped so landscape still shows the poster and title row.
-            BoxWithConstraints(Modifier.fillMaxWidth()) {
-                MovieImage(
-                    url = TmdbImages.backdropUrl(movie.backdropPath),
-                    contentDescription = stringResource(R.string.backdrop),
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(minOf(maxWidth / BACKDROP_ASPECT_RATIO, MaxBackdropHeight)),
-                )
-            }
-            Row(
-                Modifier
-                    .fillMaxWidth()
-                    .heightIn(min = PosterHeight / 2),
-            ) {
-                Spacer(Modifier.width(PosterHeight * POSTER_ASPECT_RATIO + 16.dp))
-                TitleBlock(
-                    movie = movie,
-                    isFavorite = isFavorite,
-                    onToggleFavorite = onToggleFavorite,
-                    modifier = Modifier.weight(1f),
-                )
-            }
-        }
         MovieImage(
-            url = TmdbImages.posterUrl(movie.posterPath),
-            contentDescription = stringResource(R.string.description_movie_poster),
+            url = TmdbImages.heroBackdropUrl(movie.backdropPath),
+            contentDescription = stringResource(R.string.backdrop),
             modifier = Modifier
-                .align(Alignment.BottomStart)
-                .padding(start = 8.dp)
-                .height(PosterHeight)
-                .aspectRatio(POSTER_ASPECT_RATIO),
+                .fillMaxWidth()
+                .height(BackdropHeight)
+                .graphicsLayer {
+                    // Parallax: the backdrop scrolls at half speed while the hero is on screen.
+                    // Read in the draw phase, so scrolling doesn't recompose.
+                    if (listState.firstVisibleItemIndex == 0) {
+                        translationY = listState.firstVisibleItemScrollOffset * PARALLAX_FACTOR
+                    }
+                },
         )
+        Box(
+            Modifier
+                .fillMaxWidth()
+                .height(BackdropHeight)
+                .background(
+                    Brush.verticalGradient(
+                        0f to Color.Black.copy(alpha = SCRIM_ALPHA),
+                        TOP_SCRIM_END to Color.Transparent,
+                        1f to background,
+                    ),
+                ),
+        )
+        Row(
+            modifier = Modifier
+                .padding(top = BackdropHeight - PosterOverlap)
+                .padding(horizontal = ScreenPadding),
+            horizontalArrangement = Arrangement.spacedBy(16.dp),
+            verticalAlignment = Alignment.Bottom,
+        ) {
+            Card(
+                shape = MaterialTheme.shapes.medium,
+                elevation = CardDefaults.cardElevation(8.dp),
+            ) {
+                MovieImage(
+                    url = TmdbImages.cardPosterUrl(movie.posterPath),
+                    contentDescription = stringResource(R.string.description_movie_poster),
+                    modifier = Modifier
+                        .width(PosterWidth)
+                        .aspectRatio(POSTER_ASPECT_RATIO),
+                )
+            }
+            TitleBlock(movie, Modifier.weight(1f))
+        }
     }
 }
 
 @Composable
-private fun TitleBlock(
-    movie: Movie,
-    isFavorite: Boolean,
-    onToggleFavorite: () -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    Column(
-        modifier = modifier
-            .heightIn(min = PosterHeight / 2)
-            .padding(end = 8.dp),
-        verticalArrangement = Arrangement.SpaceBetween,
-    ) {
+private fun TitleBlock(movie: Movie, modifier: Modifier = Modifier) {
+    Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(6.dp)) {
         Text(
             text = movie.originalTitle,
             style = MaterialTheme.typography.headlineSmall,
-            maxLines = 2,
+            maxLines = 3,
             overflow = TextOverflow.Ellipsis,
         )
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Text(
-                text = movie.releaseDate,
-                style = MaterialTheme.typography.bodyMedium,
-                modifier = Modifier.weight(1f),
-            )
-            FavoriteButton(isFavorite = isFavorite, onToggle = onToggleFavorite)
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            if (movie.releaseDate.isNotBlank()) {
+                Text(
+                    text = movie.releaseDate,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+            movie.tmdbRating()?.let { RatingBadge(it.value.substringBefore("/"), it.score) }
         }
     }
 }
 
 @Composable
-private fun FavoriteButton(isFavorite: Boolean, onToggle: () -> Unit) {
-    IconToggleButton(
-        checked = isFavorite,
-        onCheckedChange = { onToggle() },
-        modifier = Modifier.testTag(DetailTestTags.FAVORITE),
+private fun ActionRow(
+    isFavorite: Boolean,
+    onToggleFavorite: () -> Unit,
+    firstTrailer: Trailer?,
+    onTrailerClick: (Trailer) -> Unit,
+) {
+    Row(
+        modifier = Modifier.padding(horizontal = ScreenPadding),
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+        verticalAlignment = Alignment.CenterVertically,
     ) {
-        // Image (not Icon) keeps the drawables' own red tint.
-        Image(
-            painter = painterResource(
-                if (isFavorite) R.drawable.ic_favorite_full else R.drawable.ic_favorite_empty,
-            ),
-            contentDescription = stringResource(R.string.like_unlike),
-        )
+        if (firstTrailer != null) {
+            Button(
+                onClick = { onTrailerClick(firstTrailer) },
+                modifier = Modifier.testTag(DetailTestTags.PLAY_TRAILER),
+            ) {
+                Icon(painterResource(R.drawable.ic_play_arrow), contentDescription = null)
+                Text(stringResource(R.string.play_trailer), Modifier.padding(start = 8.dp))
+            }
+        }
+        FilledTonalIconToggleButton(
+            checked = isFavorite,
+            onCheckedChange = { onToggleFavorite() },
+            modifier = Modifier.testTag(DetailTestTags.FAVORITE),
+        ) {
+            Icon(
+                painter = painterResource(
+                    if (isFavorite) CineScopeIcons.Favorite else CineScopeIcons.FavoriteBorder,
+                ),
+                contentDescription = stringResource(
+                    if (isFavorite) R.string.remove_from_favorites else R.string.add_to_favorites,
+                ),
+                tint = MaterialTheme.colorScheme.primary,
+            )
+        }
     }
 }
 
@@ -284,17 +364,13 @@ private fun FavoriteButton(isFavorite: Boolean, onToggle: () -> Unit) {
  */
 @Composable
 private fun RatingsSection(ratings: MovieRatings, onOpenUrl: (String) -> Unit) {
-    Column(Modifier.padding(start = 8.dp, end = 8.dp, top = 32.dp)) {
-        Text(
-            text = stringResource(R.string.ratings_title),
-            style = MaterialTheme.typography.titleMedium,
-            fontWeight = FontWeight.Bold,
-        )
+    Column {
+        SectionTitle(stringResource(R.string.ratings_title))
         Row(
             modifier = Modifier
                 .fillMaxWidth()
                 .horizontalScroll(rememberScrollState())
-                .padding(top = 8.dp),
+                .padding(horizontal = ScreenPadding, vertical = 8.dp),
             horizontalArrangement = Arrangement.spacedBy(8.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
@@ -320,7 +396,7 @@ private fun RatingsSection(ratings: MovieRatings, onOpenUrl: (String) -> Unit) {
                 text = stringResource(R.string.ratings_attribution),
                 style = MaterialTheme.typography.labelSmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.padding(top = 4.dp),
+                modifier = Modifier.padding(horizontal = ScreenPadding),
             )
         }
     }
@@ -330,18 +406,18 @@ private fun RatingsSection(ratings: MovieRatings, onOpenUrl: (String) -> Unit) {
 private fun RatingCard(rating: Rating) {
     OutlinedCard(Modifier.testTag(DetailTestTags.ratingCard(rating.source))) {
         Column(
-            modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
+            modifier = Modifier.padding(horizontal = 16.dp, vertical = 10.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             Text(
-                text = stringResource(rating.source.label),
-                style = MaterialTheme.typography.labelMedium,
+                text = rating.value,
+                style = MaterialTheme.typography.titleLarge,
+                color = ScoreColors.forScore(rating.score),
             )
             Text(
-                text = rating.value,
-                style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.Bold,
-                color = scoreColor(rating.score),
+                text = stringResource(rating.source.label),
+                style = MaterialTheme.typography.labelMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
     }
@@ -355,25 +431,77 @@ private val RatingSource.label: Int
         RatingSource.TMDB -> R.string.rating_source_tmdb
     }
 
-private fun scoreColor(score: Int): Color = when {
-    score >= HIGH_SCORE -> HighScoreColor
-    score >= MIXED_SCORE -> MixedScoreColor
-    else -> LowScoreColor
+@Composable
+private fun Overview(overview: String) {
+    Column {
+        SectionTitle(stringResource(R.string.overview))
+        Text(
+            text = overview,
+            style = MaterialTheme.typography.bodyLarge,
+            modifier = Modifier.padding(horizontal = ScreenPadding, vertical = 8.dp),
+        )
+    }
+}
+
+/** Trailer thumbnails in a row; tapping one plays it. */
+@Composable
+private fun Trailers(trailers: List<Trailer>, onTrailerClick: (Trailer) -> Unit) {
+    Column {
+        SectionTitle(stringResource(R.string.trailers_title))
+        LazyRow(
+            contentPadding = PaddingValues(horizontal = ScreenPadding, vertical = 8.dp),
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            items(trailers) { trailer ->
+                TrailerCard(trailer = trailer, onClick = { onTrailerClick(trailer) })
+            }
+        }
+    }
 }
 
 @Composable
-private fun Overview(overview: String) {
-    Column(Modifier.padding(start = 8.dp, end = 8.dp, top = 32.dp, bottom = 8.dp)) {
+private fun TrailerCard(trailer: Trailer, onClick: () -> Unit) {
+    Column(
+        modifier = Modifier
+            .width(TrailerCardWidth)
+            .clip(MaterialTheme.shapes.medium)
+            .clickable(onClick = onClick),
+    ) {
+        Box(contentAlignment = Alignment.Center) {
+            MovieImage(
+                url = trailer.key?.let(YouTubeImages::thumbnailUrl),
+                contentDescription = null,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .aspectRatio(VIDEO_ASPECT_RATIO)
+                    .clip(MaterialTheme.shapes.medium),
+            )
+            Surface(shape = CircleShape, color = Color.Black.copy(alpha = SCRIM_ALPHA)) {
+                Icon(
+                    painter = painterResource(R.drawable.ic_play_arrow),
+                    contentDescription = null,
+                    tint = Color.White,
+                    modifier = Modifier
+                        .padding(8.dp)
+                        .size(32.dp),
+                )
+            }
+        }
         Text(
-            text = stringResource(R.string.overview),
-            style = MaterialTheme.typography.titleMedium,
-            fontWeight = FontWeight.Bold,
+            text = trailer.name.orEmpty(),
+            style = MaterialTheme.typography.labelLarge,
+            maxLines = 2,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.padding(top = 6.dp),
         )
-        Text(
-            text = overview,
-            style = MaterialTheme.typography.bodyMedium,
-            modifier = Modifier.padding(start = 8.dp, end = 8.dp, top = 16.dp),
-        )
+    }
+}
+
+@Composable
+private fun Reviews(reviews: List<Review>) {
+    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        SectionTitle(stringResource(R.string.reviews_title))
+        reviews.forEach { ReviewCard(it) }
     }
 }
 
@@ -381,29 +509,36 @@ private fun Overview(overview: String) {
 private fun SectionTitle(text: String) {
     Text(
         text = text,
-        style = MaterialTheme.typography.titleMedium,
-        modifier = Modifier.padding(start = 8.dp, top = 16.dp, bottom = 4.dp),
+        style = MaterialTheme.typography.titleLarge,
+        modifier = Modifier.padding(horizontal = ScreenPadding),
     )
 }
 
-/** Review text collapsed to two lines; tap the card to expand (replaces expandableTextView). */
+/** Review text collapsed to a few lines; tap the card to expand. */
 @Composable
 private fun ReviewCard(review: Review) {
     var expanded by rememberSaveable(review.commentId) { mutableStateOf(false) }
     Card(
+        onClick = { expanded = !expanded },
         modifier = Modifier
             .fillMaxWidth()
-            .padding(8.dp)
-            .clickable { expanded = !expanded },
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
+            .padding(horizontal = ScreenPadding),
+        colors = CardDefaults.cardColors(
+            containerColor = MaterialTheme.colorScheme.surfaceContainer,
+        ),
     ) {
         Column(
             Modifier
-                .padding(8.dp)
+                .padding(16.dp)
                 .animateContentSize(),
         ) {
             review.author?.let {
-                Text(it, style = MaterialTheme.typography.bodyMedium, fontStyle = FontStyle.Italic)
+                Text(
+                    text = it,
+                    style = MaterialTheme.typography.titleSmall,
+                    fontWeight = FontWeight.SemiBold,
+                    fontStyle = FontStyle.Italic,
+                )
             }
             Text(
                 text = review.content.orEmpty(),
@@ -424,41 +559,30 @@ private fun ReviewCard(review: Review) {
                     .size(24.dp)
                     .rotate(if (expanded) EXPANDED_ICON_ROTATION else 0f),
             )
-            review.reviewUrl?.let { url ->
-                Text(
-                    text = buildAnnotatedString {
-                        withLink(
-                            LinkAnnotation.Url(
-                                url,
-                                TextLinkStyles(
-                                    SpanStyle(color = MaterialTheme.colorScheme.primary),
-                                ),
-                            ),
-                        ) { append(url) }
-                    },
-                    style = MaterialTheme.typography.bodyMedium,
-                )
-            }
+            review.reviewUrl?.let { ReviewLink(it) }
         }
     }
 }
 
 @Composable
-private fun TrailerRow(trailer: Trailer, onClick: () -> Unit) {
+private fun ReviewLink(url: String) {
     Text(
-        text = trailer.name.orEmpty(),
-        style = MaterialTheme.typography.titleMedium,
-        color = MaterialTheme.colorScheme.primary,
-        modifier = Modifier
-            .fillMaxWidth()
-            .clickable(onClick = onClick)
-            .padding(horizontal = 16.dp, vertical = 12.dp),
+        text = buildAnnotatedString {
+            withLink(
+                LinkAnnotation.Url(
+                    url,
+                    TextLinkStyles(SpanStyle(color = MaterialTheme.colorScheme.primary)),
+                ),
+            ) { append(url) }
+        },
+        style = MaterialTheme.typography.bodySmall,
     )
 }
 
 object DetailTestTags {
     const val LIST = "detail_list"
     const val FAVORITE = "favorite_toggle"
+    const val PLAY_TRAILER = "play_trailer"
     const val REVIEW_TEXT = "review_text"
     const val ROTTEN_TOMATOES_LINK = "rotten_tomatoes_link"
 

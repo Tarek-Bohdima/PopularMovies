@@ -11,10 +11,10 @@ import org.junit.runner.RunWith
  * time. Writes app/src/release/generated/baselineProfiles/ via
  * `./gradlew :app:generateReleaseBaselineProfile` (commit the result).
  *
- * Two collections, merged by the plugin: [startup] (cold start until the grid shows) is the only
- * one in the startup profile, which R8 uses to lay out the primary dex; [criticalUserJourney]
- * (grid scroll, detail and back) goes into the baseline profile only, so its classes don't
- * crowd the startup dex.
+ * Two collections, merged by the plugin: [startup] (cold start until the home feed shows) is the
+ * only one in the startup profile, which R8 uses to lay out the primary dex; [criticalUserJourney]
+ * (feed scroll, a movie's detail, "See all" grid and back) goes into the baseline profile only,
+ * so its classes don't crowd the startup dex.
  */
 @RunWith(AndroidJUnit4::class)
 class BaselineProfileGenerator {
@@ -25,7 +25,7 @@ class BaselineProfileGenerator {
     fun startup() = rule.collect(packageName = PACKAGE_NAME, includeInStartupProfile = true) {
         pressHome()
         startActivityAndWait()
-        waitForMovieGrid()
+        waitForHomeFeed()
     }
 
     @Test
@@ -33,8 +33,9 @@ class BaselineProfileGenerator {
         rule.collect(packageName = PACKAGE_NAME, includeInStartupProfile = false) {
             pressHome()
             startActivityAndWait()
-            waitForMovieGrid()
-            scrollMovieGrid()
+            waitForHomeFeed()
+            scrollHomeFeed()
             openMovieDetailAndReturn()
+            browseCategoryGridAndReturn()
         }
 }

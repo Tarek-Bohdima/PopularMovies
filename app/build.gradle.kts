@@ -40,7 +40,7 @@ android {
 }
 
 dependencies {
-    implementation(projects.feature.movies)
+    implementation(projects.feature.home)
     implementation(projects.feature.detail)
     implementation(projects.core.designsystem)
     implementation(projects.core.model)
@@ -48,6 +48,11 @@ dependencies {
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.activity.compose)
     implementation(libs.bundles.navigation3)
+    implementation(libs.androidx.compose.material3)
+    implementation(libs.androidx.compose.material3.adaptive)
+    implementation(libs.androidx.compose.material3.adaptive.layout)
+    implementation(libs.androidx.compose.material3.adaptive.navigation3)
+    implementation(libs.androidx.compose.material3.adaptive.navigation.suite)
     implementation(libs.timber)
     // Installs the bundled baseline profile on devices without Play's cloud profiles.
     implementation(libs.androidx.profileinstaller)

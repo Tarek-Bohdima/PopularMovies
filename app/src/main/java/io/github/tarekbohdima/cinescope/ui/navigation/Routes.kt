@@ -1,7 +1,11 @@
 package io.github.tarekbohdima.cinescope.ui.navigation
 
 import android.os.Parcelable
+import androidx.annotation.DrawableRes
+import androidx.annotation.StringRes
+import io.github.tarekbohdima.cinescope.R
 import io.github.tarekbohdima.cinescope.core.model.Movie
+import io.github.tarekbohdima.cinescope.core.model.MovieCategory
 import kotlinx.parcelize.Parcelize
 
 /**
@@ -11,8 +15,32 @@ import kotlinx.parcelize.Parcelize
  */
 sealed interface Route : Parcelable
 
+/** The Home tab's root: the feed. */
 @Parcelize
-data object MovieListRoute : Route
+data object HomeRoute : Route
 
+/** The Library tab's root: favorites. */
 @Parcelize
-data class MovieDetailRoute(val movie: Movie) : Route
+data object LibraryRoute : Route
+
+/** "See all" for one TMDb list. */
+@Parcelize
+data class CategoryRoute(val category: MovieCategory) : Route
+
+/**
+ * One movie. [fromList] is true when it was opened from a grid (a category or the library), so
+ * on wide windows it shows in a detail pane beside that grid; from the home feed it is a full
+ * screen.
+ */
+@Parcelize
+data class MovieDetailRoute(val movie: Movie, val fromList: Boolean) : Route
+
+/** The navigation bar / rail destinations, each with its own back stack. */
+enum class TopLevelDestination(
+    val root: Route,
+    @DrawableRes val icon: Int,
+    @StringRes val label: Int,
+) {
+    HOME(HomeRoute, R.drawable.ic_nav_home, R.string.nav_home),
+    LIBRARY(LibraryRoute, R.drawable.ic_nav_library, R.string.nav_library),
+}

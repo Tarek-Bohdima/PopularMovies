@@ -10,23 +10,24 @@
 ![Static analysis](https://img.shields.io/badge/static_analysis-detekt-E00000)
 ![License](https://img.shields.io/badge/license-all_rights_reserved-lightgrey)
 
-CineScope is an Android app for discovering movies from [The Movie DB][tmdb]: browse popular and top-rated lists, read reviews, play trailers and keep favorites locally — viewable offline. Search, an adaptive Material 3 redesign, an in-app trailer player, a watchlist and settings are on the way.
+CineScope is an Android app for discovering movies from [The Movie DB][tmdb]: browse popular and top-rated lists, compare ratings, read reviews, play trailers and keep favorites locally — viewable offline. It adapts to phones, foldables and tablets. Search, an in-app trailer player, a watchlist and settings are on the way.
 
 > _This product uses the TMDb API but is not endorsed or certified by TMDb. External ratings are provided by [OMDb][omdb] (CC BY-NC 4.0)._
 
 <p>
-  <img src="ScreenShots/01-popular-portrait.png" width="220" alt="Popular grid">
-  <img src="ScreenShots/04-detail-portrait.png" width="220" alt="Detail screen">
-  <img src="ScreenShots/03-favorites-portrait.png" width="220" alt="Favorites grid">
+  <img src="ScreenShots/01-home-phone.png" width="220" alt="Home feed">
+  <img src="ScreenShots/02-detail-phone.png" width="220" alt="Movie detail">
+  <img src="ScreenShots/03-grid-phone.png" width="220" alt="See all grid">
 </p>
 
 ## What it does
 
-- **Browse** popular and top-rated movie posters in a grid (2 columns portrait, 4 landscape).
-- **Open a detail screen** showing title, release date, overview, trailers, and reviews.
+- **Browse** a home feed: a featured carousel and a row per list (popular, top rated), with "See all" opening an adaptive grid.
+- **Open a movie** for a backdrop hero, ratings, overview, trailer thumbnails and reviews.
+- **Adapts to the window**: a bottom bar on phones and a navigation rail on wider screens, where a grid and the movie you pick sit side by side.
 - **Compare ratings** from IMDb, Metacritic and TMDb side by side, with a link to the movie's Rotten Tomatoes page. External ratings come from [OMDb][omdb] and are cached for a week.
-- **Favorite** a movie with the heart icon. Favorites persist locally in Room and stay accessible while offline.
-- **Reacts to connectivity changes live** — losing signal mid-session swaps to the offline UI within seconds; regaining signal auto-reloads the grid.
+- **Favorite** a movie with the heart button. Favorites live in the Library tab, persist locally in Room and stay accessible while offline.
+- **Reacts to connectivity changes live** — losing signal mid-session swaps to the offline UI within seconds; regaining signal auto-reloads the lists.
 
 ## Tech stack
 
@@ -36,9 +37,9 @@ The app is split into layered Gradle modules. Every cross-layer dependency is a 
 |---|---|
 | Language / SDK | Kotlin 2.4 · `minSdk` 26 · `targetSdk` 36 · `compileSdk` 37.1 |
 | Build | Gradle 9.9 (Kotlin DSL) · version catalog (`gradle/libs.versions.toml`) · **convention plugins** in `build-logic/` · type-safe project accessors · AGP 9.5 with built-in Kotlin · **KSP** for Hilt + Room (no kapt) |
-| Modules | `:app` · `:feature:movies` · `:feature:detail` · `:core:data` · `:core:network` · `:core:database` · `:core:designsystem` · `:core:model` · `:core:testing` · `:baselineprofile` (instrumentation only) — acyclic, checked by `checkModuleGraph` |
-| UI | **Jetpack Compose** (Material 3, Compose BOM) · single Activity · stateless screen composables with previews |
-| Navigation | **Navigation 3** — `NavDisplay` over a saveable back stack; per-entry ViewModels; arguments via Hilt assisted injection |
+| Modules | `:app` · `:feature:home` · `:feature:detail` · `:core:data` · `:core:network` · `:core:database` · `:core:designsystem` · `:core:model` · `:core:testing` · `:baselineprofile` (instrumentation only) — acyclic, checked by `checkModuleGraph` |
+| UI | **Jetpack Compose** (Material 3, Compose BOM) · single Activity · stateless screen composables with previews · design system in `:core:designsystem` (cinema palette, Outfit type, shared components) |
+| Navigation | **Navigation 3** — `NavDisplay` over saveable per-tab back stacks; per-entry ViewModels; arguments via Hilt assisted injection · **Material 3 adaptive**: `NavigationSuiteScaffold` (bar / rail) and a list-detail scene strategy |
 | Architecture | MVVM + UDF — one immutable `UiState` `StateFlow` per ViewModel, collected with `collectAsStateWithLifecycle()`; repositories and data sources behind interfaces (SOLID) |
 | DI | **Hilt** 2.61 |
 | Async | **Coroutines + Flow / StateFlow** — no RxJava, no LiveData |
@@ -56,12 +57,13 @@ The app is split into layered Gradle modules. Every cross-layer dependency is a 
 ## Architecture
 
 ```
-:app                 MainActivity → CineScopeApp (Navigation 3 NavDisplay)
-  │
-  ├─► :feature:movies    MovieListRoute → MovieListScreen ← MovieListViewModel
+:app                 MainActivity → CineScopeApp (NavigationSuiteScaffold + Navigation 3
+  │                    NavDisplay with a Material list-detail scene strategy)
+  ├─► :feature:home      HomeRoute      → HomeScreen      ← HomeViewModel
+  │                      MovieGridRoute → MovieGridScreen ← MovieGridViewModel  ("See all", Library)
   └─► :feature:detail    DetailRoute    → DetailScreen    ← DetailViewModel
           │
-          ├─► :core:designsystem   theme · MovieImage (the only Coil call site)
+          ├─► :core:designsystem   theme · MovieCard · HeroCarousel · RatingBadge · MovieImage (the only Coil call site)
           └─► :core:data           MovieRepository · FavoritesRepository · NetworkMonitor  (interfaces)
                   │ implementation detail, invisible to features
                   ├─► :core:network    MovieNetworkDataSource ← Retrofit + OkHttp → TMDb API
@@ -114,25 +116,17 @@ CineScope started in 2020 as a small Java app and has since been rebuilt on the 
 
 ## Screenshots
 
-### Portrait
+### Phone
 
-| Popular | Top Rated | Favorites |
+| Home | Movie | See all |
 | --- | --- | --- |
-| <img src="ScreenShots/01-popular-portrait.png" width="240"> | <img src="ScreenShots/02-top-rated-portrait.png" width="240"> | <img src="ScreenShots/03-favorites-portrait.png" width="240"> |
+| <img src="ScreenShots/01-home-phone.png" width="240"> | <img src="ScreenShots/02-detail-phone.png" width="240"> | <img src="ScreenShots/03-grid-phone.png" width="240"> |
 
-| Detail | Trailers |
+### Tablet
+
+| Home | "See all" with a movie beside it |
 | --- | --- |
-| <img src="ScreenShots/04-detail-portrait.png" width="240"> | <img src="ScreenShots/05-trailers-portrait.png" width="240"> |
-
-### Landscape
-
-| Popular | Top Rated |
-| --- | --- |
-| <img src="ScreenShots/06-popular-landscape.png" width="480"> | <img src="ScreenShots/07-top-rated-landscape.png" width="480"> |
-
-| Favorites | Detail |
-| --- | --- |
-| <img src="ScreenShots/08-favorites-landscape.png" width="480"> | <img src="ScreenShots/09-detail-landscape.png" width="480"> |
+| <img src="ScreenShots/04-home-tablet.png" width="480"> | <img src="ScreenShots/05-list-detail-tablet.png" width="480"> |
 
 ## Copyright
 
