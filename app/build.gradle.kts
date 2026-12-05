@@ -6,6 +6,7 @@ plugins {
     alias(libs.plugins.kotlin.serialization)
     alias(libs.plugins.kover)
     alias(libs.plugins.hilt)
+    alias(libs.plugins.room3)
 }
 
 // Sourced from ~/.gradle/gradle.properties (local) or ORG_GRADLE_PROJECT_myTMDBApiKey (CI).
@@ -72,9 +73,10 @@ dependencies {
     implementation(platform(libs.square.okhttp.bom))
     implementation(libs.bundles.retrofit)
 
-    // Room
-    implementation(libs.androidx.room.runtime)
-    ksp(libs.androidx.room.compiler)
+    // Room 3
+    implementation(libs.androidx.room3.runtime)
+    implementation(libs.androidx.sqlite.framework)
+    ksp(libs.androidx.room3.compiler)
 
     // Hilt
     implementation(libs.hilt.android)
@@ -181,6 +183,12 @@ kover {
             }
         }
     }
+}
+
+// Room 3 requires an exported schema; commit app/schemas/ so schema changes are reviewable and
+// migrations can be tested against previous versions.
+room3 {
+    schemaDirectory("$projectDir/schemas")
 }
 
 // AGP 9 variant API (new DSL) — replaces `buildTypes.all { buildConfigField(...) }`.

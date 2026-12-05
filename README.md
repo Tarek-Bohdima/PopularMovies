@@ -29,7 +29,7 @@ Every cross-layer dependency is an interface; the concrete is bound in a Hilt mo
 | Async | **Coroutines + Flow / StateFlow** — no RxJava, no LiveData |
 | Networking | Retrofit 3.0 `suspend` + OkHttp 5 + `converter-kotlinx-serialization` |
 | JSON | **kotlinx.serialization** 1.13 (compile-time, no reflection) |
-| Local persistence | Room 2.8 — DAO reads return `Flow`, writes are `suspend` |
+| Local persistence | Room 3 (`androidx.room3`) with the framework `AndroidSQLiteDriver` — DAO reads return `Flow`, writes are `suspend`; schema exported to `app/schemas/` |
 | Image loading | **Coil** 3.6, hidden behind a `ui.image.ImageLoader` interface |
 | Connectivity | `NetworkMonitor` interface wrapping `ConnectivityManager.NetworkCallback` as `Flow<Boolean>` |
 | Coverage | **Kover** (≥60% line gate in CI) |
