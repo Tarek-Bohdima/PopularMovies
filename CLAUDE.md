@@ -77,6 +77,7 @@ The quotes are required — a `String` `BuildConfigField`'s value must carry its
 - **No secrets in the repo. Ever.** Not in `gradle.properties`, not in `local.properties` (it's gitignored but treat it as a tripwire), not in source.
 - When a build, CI, or runtime path needs a credential, the assistant **must prompt the user** to add it to GitHub Secrets (or local-only Gradle properties) before wiring the workflow — never commit a placeholder that looks like a real value.
 - Required GitHub Secrets today: **`TMDB_API_KEY`** (raw v3 key, no quotes) and **`OMDB_API_KEY`** (raw key, no quotes). The CI workflow wraps each in quotes when exporting `ORG_GRADLE_PROJECT_myTMDBApiKey` / `ORG_GRADLE_PROJECT_myOmdbApiKey` so the `BuildConfigField` values carry their required quotes.
+- Release secrets (#75), used only by `release.yml`: **`UPLOAD_KEYSTORE_BASE64`** (the upload keystore, `base64 -i <file>`), **`UPLOAD_KEYSTORE_PASSWORD`**, **`UPLOAD_KEY_ALIAS`**, **`UPLOAD_KEY_PASSWORD`**, and **`PLAY_SERVICE_ACCOUNT_JSON`** (a Play Console service account with release rights for the app; the Play upload step is skipped while it's missing). Set them with `gh secret set NAME` (it prompts for the value) or `gh secret set NAME < file` — never through the chat. Locally the same key comes from `~/.gradle/gradle.properties`: `cinescopeUploadStoreFile` (absolute path, outside the repo), `cinescopeUploadStorePassword`, `cinescopeUploadKeyAlias`, `cinescopeUploadKeyPassword`.
 - **OMDb terms:** the free key allows 1,000 requests a day, and OMDb's data is CC BY-NC 4.0 (non-commercial) — a paid or ad-supported Play release needs another ratings source or an OMDb licence. Keep the "External ratings from OMDb" attribution on screen.
 
 ---
@@ -100,7 +101,8 @@ When an issue's work is done, **before opening the PR**, re-read `CLAUDE.md` and
 ### Tagging & releases
 
 - Tags are **semver `vMAJOR.MINOR.PATCH`** matching the Android `versionName`. Bump `versionCode` monotonically.
-- Tag on `master` after the release commit; create a GitHub Release with auto-generated notes. CI's release job (when added) builds a signed AAB on tag push.
+- **Releasing (#75):** bump `versionCode` (+1 for every build uploaded to Play) and `versionName` in `app/build.gradle.kts` in a PR; after it merges, tag `master` with `v<versionName>` and push the tag. `.github/workflows/release.yml` then checks the tag matches `versionName`, builds the signed bundle (`:app:bundleRelease`, after `checkBaselineProfile`), fails if it isn't signed with the upload key, creates the GitHub Release (auto-generated notes, the `.aab` and R8 `mapping.txt` attached) and uploads to Play's **internal** track when `PLAY_SERVICE_ACCOUNT_JSON` is set. A new Play app accepts its **first** bundle only by hand: download it from the GitHub Release and upload it in Play Console. Play App Signing keeps the app-signing key; ours is only the upload key (a lost upload key can be reset through Play support).
+- **Privacy policy:** `docs/privacy-policy.md` is the text for the Play listing (no data collected; requests go to TMDb, OMDb and YouTube; everything else stays on the device). Keep it true when a feature changes what leaves the device, and keep a public copy at the URL the listing names — the repo is going private.
 
 ---
 
@@ -149,7 +151,7 @@ When an issue's work is done, **before opening the PR**, re-read `CLAUDE.md` and
 - `buildFeatures`: `compose` via `cinescope.android.compose`; `buildConfig` only in `:app` and `:core:network` (DataBinding/ViewBinding removed in #46)
 - Multidex dropped — `minSdk = 26` makes the 64K dex limit a non-issue
 - **Release build (#52, `r8-analyzer` skill):** `optimization { enable = true }` turns on R8 code shrinking/optimization/obfuscation, resource shrinking and the default Android keep rules in one setting — don't switch back to `isMinifyEnabled`/`isShrinkResources`/`proguardFiles`. There are **no app keep rules**: every library ships consumer rules (kotlinx.serialization, Retrofit, OkHttp, Room 3, Hilt, Compose, Coil). If one is ever needed, put it in `app/src/main/keepRules/<name>.keep` with a comment saying which class and why, and run `:app:analyzeReleaseR8Config` (skill Path A) to check it isn't broad. R8 full mode is the default — never add `android.enableR8.fullMode=false`. Release APK ≈ 2.2 MB (debug ≈ 16 MB).
-- **Release signing:** no keystore is in the repo (secrets policy). `release` is signed with the **debug** key so local release/benchmark builds install; a Play build must override `signingConfig` from CI secrets — **ask the user** before wiring one.
+- **Release signing (#75):** no keystore is in the repo (secrets policy). `release` uses the `upload` signing config when all four `cinescopeUpload*` Gradle properties are set (see §3), and the **debug** key when none is, so local release/benchmark builds still install (Play rejects a debug-signed bundle). Setting only some of them fails configuration, naming the missing properties — never print their values. `versionName` is semver (`1.0.0`) and must equal the release tag without its `v`.
 - **Baseline profile (#52):** `:baselineprofile` (`com.android.test`, `cinescope.android.test` convention) holds `BaselineProfileGenerator` and `StartupBenchmark`. The generator has two collections (#55): `startup` (cold start until the home feed shows) is the only one with `includeInStartupProfile = true`, so `startup-prof.txt`, which R8 uses to lay out the primary dex, holds start-up code only; `criticalUserJourney` (feed scroll → open a movie → back → "See all" grid → movie → back, #59) goes into `baseline-prof.txt` only. Keep new journeys out of the startup collection. The generated profile lives in `app/src/release/generated/baselineProfiles/` (`baseline-prof.txt` + `startup-prof.txt`) and **is committed**; regenerate it after UI changes to the start-up path. `profileinstaller` installs it on sideloaded/non-Play installs. UiAutomator finds composables by test tag because `CineScopeApp` sets `testTagsAsResourceId = true`; keep the `home_feed` / `movie_card` / `movie_grid` / `detail_list` tags stable. Generation needs network (the feed comes from TMDb). **Gotcha:** the plugin records on `nonMinifiedRelease`, which it copies from `release` and un-minifies only via the legacy `isMinifyEnabled` — `app/build.gradle.kts` turns `optimization` off for it in `androidComponents.finalizeDsl`, and fails the build (`checkNotNull`) if the build type doesn't exist yet there rather than silently skipping (#55). Without that, the profile names obfuscated classes (`La00;`) that change every build. `:app:checkBaselineProfile` fails on any obfuscated class name in the committed profiles; it runs after `generateReleaseBaselineProfile`, under `check`, and in CI.
 - `gradle.properties` holds **no AGP compatibility flags** (#35 removed `builtInKotlin`, `newDsl`, `uniquePackageNames`, `enableAppCompileTimeRClass`, `nonTransitiveRClass`, `nonFinalResIds`, `defaults.buildfeatures.resvalues`, `sdk.defaultTargetSdkToCompileSdkIfUnset`, `usesSdkInManifest.disallowed`, `dependency.useConstraints`, `r8.strictFullModeForKeepRules`, `r8.optimizedResourceShrinking`). Don't re-add them; fix the code instead.
 - **Jetifier is off**, and since #46 deleted `expandableTextView` no dependency needs it.
@@ -226,7 +228,7 @@ MVVM + UDF, layered Gradle modules, DI via **Hilt**, UI in **Compose** with **Na
 
 ### Still to do
 
-- **Release signing + Play upload** (AAB, signing config from CI secrets — prompt the user for the keystore secrets first).
+- **Play store listing** (screenshots, descriptions, data safety form, content rating) — done by hand in Play Console; the privacy policy draft needs a public URL.
 - **Detekt 2.0** once stable: 1.23.8 runs fine without type resolution but uses Gradle APIs deprecated for removal in Gradle 10 (`ReportingExtension.file`, `Configuration.setVisible`); move to `dev.detekt` 2.x before upgrading to Gradle 10.
 - **Kotlin 2.5** once Hilt ships a `kotlin-metadata-jvm` that reads 2.5 metadata.
 
@@ -234,7 +236,7 @@ MVVM + UDF, layered Gradle modules, DI via **Hilt**, UI in **Compose** with **Na
 
 ## 8. CI
 
-GitHub Actions at `.github/workflows/ci.yml` (added as part of the modernization). Runs on push to `master` and on every PR. Pipeline:
+GitHub Actions at `.github/workflows/ci.yml` (added as part of the modernization). Runs on push to `master` and on every PR (`release.yml` handles `v*` tags, see §4). Pipeline:
 
 1. JDK 21 (Amazon Corretto) — must match the vendor + version in `gradle/gradle-daemon-jvm.properties`, otherwise Gradle auto-provisions a second JDK on every run
 2. `gradle/actions/setup-gradle` (cache) + Gradle wrapper validation

@@ -8,13 +8,46 @@ plugins {
     alias(libs.plugins.baselineprofile)
 }
 
+// The Play upload key (#75). Play App Signing holds the key that signs what users install; this
+// one only proves an upload came from us. Its keystore and passwords never enter the repo: they
+// come from ~/.gradle/gradle.properties locally and from GitHub secrets in the release workflow
+// (ORG_GRADLE_PROJECT_*). Without them a release build is signed with the debug key, which Play
+// rejects, so local release and benchmark builds still install.
+val uploadKeyProperties = listOf(
+    "cinescopeUploadStoreFile",
+    "cinescopeUploadStorePassword",
+    "cinescopeUploadKeyAlias",
+    "cinescopeUploadKeyPassword",
+).associateWith { providers.gradleProperty(it).orNull }
+val missingUploadKeyProperties = uploadKeyProperties.filterValues { it.isNullOrBlank() }.keys
+if (missingUploadKeyProperties.size in 1 until uploadKeyProperties.size) {
+    // Names only: never print a value.
+    throw InvalidUserDataException(
+        "Release signing is half configured; missing: $missingUploadKeyProperties",
+    )
+}
+val hasUploadKey = missingUploadKeyProperties.isEmpty()
+
 android {
     namespace = "io.github.tarekbohdima.cinescope"
 
+    signingConfigs {
+        if (hasUploadKey) {
+            create("upload") {
+                storeFile = file(uploadKeyProperties.getValue("cinescopeUploadStoreFile")!!)
+                storePassword = uploadKeyProperties.getValue("cinescopeUploadStorePassword")
+                keyAlias = uploadKeyProperties.getValue("cinescopeUploadKeyAlias")
+                keyPassword = uploadKeyProperties.getValue("cinescopeUploadKeyPassword")
+            }
+        }
+    }
+
     defaultConfig {
         applicationId = "io.github.tarekbohdima.cinescope"
+        // versionName is the release tag without its "v" (the release workflow checks it);
+        // versionCode goes up by one for every build uploaded to Play.
         versionCode = 1
-        versionName = "1.0"
+        versionName = "1.0.0"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
@@ -27,10 +60,11 @@ android {
             optimization {
                 enable = true
             }
-            // No release keystore is configured in the repo (secrets policy). Local release and
-            // benchmark builds are signed with the debug key so they can be installed; a store
-            // build must override this with a real signing config from CI secrets.
-            signingConfig = signingConfigs.getByName("debug")
+            signingConfig = if (hasUploadKey) {
+                signingConfigs.getByName("upload")
+            } else {
+                signingConfigs.getByName("debug")
+            }
         }
     }
 

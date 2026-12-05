@@ -1,0 +1,117 @@
+name: Release
+
+# A tag vMAJOR.MINOR.PATCH (matching the app's versionName) builds the signed App Bundle, attaches it
+# and the R8 mapping to a GitHub Release, and uploads it to Play's internal testing track once a
+# Play service-account key is configured. Play takes a new app's very first bundle only by hand:
+# download it from the GitHub Release and upload it in Play Console.
+on:
+  push:
+    tags: ['v*']
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    name: Signed bundle
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v6
+
+      - name: Set up JDK 21
+        uses: actions/setup-java@v5
+        with:
+          distribution: corretto
+          java-version: '21'
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v6
+
+      - name: Validate Gradle wrapper
+        uses: gradle/actions/wrapper-validation@v6
+
+      - name: Tag matches versionName
+        run: |
+          version=$(sed -n 's/^ *versionName = "\(.*\)"/\1/p' app/build.gradle.kts)
+          if [ "v${version}" != "${GITHUB_REF_NAME}" ]; then
+            echo "::error::Tag ${GITHUB_REF_NAME} doesn't match versionName ${version} in app/build.gradle.kts."
+            exit 1
+          fi
+
+      - name: Export API keys as Gradle properties
+        # String BuildConfigFields need their own quotes (see ci.yml).
+        env:
+          TMDB_API_KEY: ${{ secrets.TMDB_API_KEY }}
+          OMDB_API_KEY: ${{ secrets.OMDB_API_KEY }}
+        run: |
+          for name in TMDB_API_KEY OMDB_API_KEY; do
+            if [ -z "${!name}" ]; then
+              echo "::error::${name} secret is not set."
+              exit 1
+            fi
+          done
+          echo "ORG_GRADLE_PROJECT_myTMDBApiKey=\"${TMDB_API_KEY}\"" >> "$GITHUB_ENV"
+          echo "ORG_GRADLE_PROJECT_myOmdbApiKey=\"${OMDB_API_KEY}\"" >> "$GITHUB_ENV"
+
+      - name: Restore the upload key
+        # The keystore lives only in the runner's temp folder, deleted with the runner.
+        env:
+          UPLOAD_KEYSTORE_BASE64: ${{ secrets.UPLOAD_KEYSTORE_BASE64 }}
+          UPLOAD_KEYSTORE_PASSWORD: ${{ secrets.UPLOAD_KEYSTORE_PASSWORD }}
+          UPLOAD_KEY_ALIAS: ${{ secrets.UPLOAD_KEY_ALIAS }}
+          UPLOAD_KEY_PASSWORD: ${{ secrets.UPLOAD_KEY_PASSWORD }}
+        run: |
+          for name in UPLOAD_KEYSTORE_BASE64 UPLOAD_KEYSTORE_PASSWORD UPLOAD_KEY_ALIAS UPLOAD_KEY_PASSWORD; do
+            if [ -z "${!name}" ]; then
+              echo "::error::${name} secret is not set. See CLAUDE.md §4 (Tagging & releases)."
+              exit 1
+            fi
+          done
+          keystore="${RUNNER_TEMP}/upload.jks"
+          echo "${UPLOAD_KEYSTORE_BASE64}" | base64 --decode > "${keystore}"
+          {
+            echo "ORG_GRADLE_PROJECT_cinescopeUploadStoreFile=${keystore}"
+            echo "ORG_GRADLE_PROJECT_cinescopeUploadStorePassword=${UPLOAD_KEYSTORE_PASSWORD}"
+            echo "ORG_GRADLE_PROJECT_cinescopeUploadKeyAlias=${UPLOAD_KEY_ALIAS}"
+            echo "ORG_GRADLE_PROJECT_cinescopeUploadKeyPassword=${UPLOAD_KEY_PASSWORD}"
+          } >> "$GITHUB_ENV"
+
+      - name: Build the signed bundle (R8)
+        run: ./gradlew :app:checkBaselineProfile :app:bundleRelease --stacktrace
+
+      - name: Bundle is signed with the upload key, not the debug key
+        run: |
+          aab=app/build/outputs/bundle/release/app-release.aab
+          signer=$(keytool -printcert -jarfile "${aab}")
+          if [ -z "${signer}" ] || echo "${signer}" | grep -q "CN=Android Debug"; then
+            echo "::error::The bundle isn't signed with the upload key."
+            exit 1
+          fi
+
+      - name: GitHub Release
+        uses: softprops/action-gh-release@v3
+        with:
+          generate_release_notes: true
+          files: |
+            app/build/outputs/bundle/release/app-release.aab
+            app/build/outputs/mapping/release/mapping.txt
+
+      - name: Upload to Play (internal testing)
+        # Skipped until the PLAY_SERVICE_ACCOUNT_JSON secret exists (after the first manual upload).
+        env:
+          PLAY_SERVICE_ACCOUNT_JSON: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
+        if: env.PLAY_SERVICE_ACCOUNT_JSON != ''
+        uses: r0adkll/upload-google-play@v1.1.5
+        with:
+          serviceAccountJsonPlainText: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
+          packageName: io.github.tarekbohdima.cinescope
+          releaseFiles: app/build/outputs/bundle/release/app-release.aab
+          mappingFile: app/build/outputs/mapping/release/mapping.txt
+          track: internal
+          status: completed
