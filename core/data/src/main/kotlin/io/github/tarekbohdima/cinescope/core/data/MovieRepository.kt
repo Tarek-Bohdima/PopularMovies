@@ -4,8 +4,7 @@ import androidx.paging.PagingData
 import io.github.tarekbohdima.cinescope.core.model.Genre
 import io.github.tarekbohdima.cinescope.core.model.Movie
 import io.github.tarekbohdima.cinescope.core.model.MovieCategory
-import io.github.tarekbohdima.cinescope.core.model.Review
-import io.github.tarekbohdima.cinescope.core.model.Trailer
+import io.github.tarekbohdima.cinescope.core.model.MovieDetails
 import kotlinx.coroutines.flow.Flow
 
 /**
@@ -32,7 +31,9 @@ interface MovieRepository {
     /** TMDb's movie genres (fetched once, then kept in memory). */
     suspend fun genres(): List<Genre>
 
-    suspend fun reviews(movieId: Int): List<Review>
-
-    suspend fun trailers(movieId: Int): List<Trailer>
+    /**
+     * The movie's details, cast and crew, trailers, reviews, related movies and where to watch it
+     * in the user's region, in one request.
+     */
+    suspend fun details(movieId: Int): MovieDetails
 }

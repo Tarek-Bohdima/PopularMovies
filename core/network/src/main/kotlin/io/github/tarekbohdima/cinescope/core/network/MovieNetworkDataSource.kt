@@ -3,8 +3,7 @@ package io.github.tarekbohdima.cinescope.core.network
 import io.github.tarekbohdima.cinescope.core.model.Genre
 import io.github.tarekbohdima.cinescope.core.model.Movie
 import io.github.tarekbohdima.cinescope.core.model.MovieCategory
-import io.github.tarekbohdima.cinescope.core.model.Review
-import io.github.tarekbohdima.cinescope.core.model.Trailer
+import io.github.tarekbohdima.cinescope.core.model.MovieDetails
 
 /**
  * Remote movie data, in domain types. With [MoviePage], the only public types of `:core:network`
@@ -24,9 +23,11 @@ interface MovieNetworkDataSource {
 
     suspend fun genres(): List<Genre>
 
-    suspend fun reviews(movieId: Int): List<Review>
-
-    suspend fun trailers(movieId: Int): List<Trailer>
+    /**
+     * The movie's details, cast and crew, trailers, reviews, related movies and where to watch it
+     * in [region] (an ISO 3166-1 code such as "US"), in one request.
+     */
+    suspend fun details(movieId: Int, region: String): MovieDetails
 
     /** The movie's IMDb id (e.g. "tt1375666"), or null when TMDb doesn't have one. */
     suspend fun imdbId(movieId: Int): String?

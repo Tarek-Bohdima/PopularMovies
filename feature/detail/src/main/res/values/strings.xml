@@ -16,4 +16,20 @@
     <string name="rating_source_tmdb">TMDb</string>
     <string name="rotten_tomatoes_link">See on Rotten Tomatoes</string>
     <string name="ratings_attribution">External ratings from OMDb</string>
+    <string name="runtime_hours_minutes">%1$dh %2$dm</string>
+    <string name="runtime_minutes">%1$dm</string>
+    <string name="directed_by">Directed by %1$s</string>
+    <string name="written_by">Written by %1$s</string>
+    <string name="budget">Budget</string>
+    <string name="revenue">Box office</string>
+    <string name="cast_title">Cast</string>
+    <string name="where_to_watch_title">Where to watch</string>
+    <string name="watch_stream">Stream</string>
+    <string name="watch_free">Free</string>
+    <string name="watch_rent">Rent</string>
+    <string name="watch_buy">Buy</string>
+    <string name="watch_all_options">All options on TMDb</string>
+    <string name="watch_attribution">Streaming data from JustWatch</string>
+    <string name="recommendations_title">More like this</string>
+    <string name="similar_title">Similar movies</string>
 </resources>

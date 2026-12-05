@@ -3,6 +3,7 @@ package io.github.tarekbohdima.cinescope.feature.detail
 import io.github.tarekbohdima.cinescope.core.data.FavoritesRepository
 import io.github.tarekbohdima.cinescope.core.data.MovieRepository
 import io.github.tarekbohdima.cinescope.core.data.RatingsRepository
+import io.github.tarekbohdima.cinescope.core.model.MovieDetails
 import io.github.tarekbohdima.cinescope.core.model.MovieRatings
 import io.github.tarekbohdima.cinescope.core.model.Rating
 import io.github.tarekbohdima.cinescope.core.model.RatingSource
@@ -20,11 +21,14 @@ import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
+import org.mockito.kotlin.any
 import org.mockito.kotlin.doSuspendableAnswer
+import org.mockito.kotlin.eq
 import org.mockito.kotlin.mock
 import org.mockito.kotlin.never
 import org.mockito.kotlin.verify
@@ -40,13 +44,31 @@ class DetailViewModelTest {
     private val seedMovie = sampleMovie(42)
     private val movieId = seedMovie.movieId
     private val isFavorite = MutableStateFlow(false)
+    private val details = MovieDetails(
+        movieId = 42,
+        imdbId = "tt42",
+        reviews = listOf(Review(commentId = "a"), Review(commentId = "b")),
+        trailers = listOf(Trailer(trailerId = "t")),
+    )
 
     @Before
     fun setUp() = runTest {
         whenever(favoritesRepository.isFavorite(movieId)).thenReturn(isFavorite)
-        whenever(movieRepository.reviews(movieId)).thenReturn(emptyList())
-        whenever(movieRepository.trailers(movieId)).thenReturn(emptyList())
-        whenever(ratingsRepository.ratings(seedMovie)).thenReturn(MovieRatings())
+        whenever(movieRepository.details(movieId)).thenReturn(details)
+        stubRatings(MovieRatings())
+    }
+
+    /** The IMDb id the ViewModel supplied to the ratings lookup ("unasked" if not asked). */
+    private var suppliedImdbId: String? = "unasked"
+
+    /** Ratings that, like a refresh with nothing cached, ask the ViewModel for the IMDb id. */
+    private suspend fun stubRatings(result: MovieRatings) {
+        whenever(ratingsRepository.ratings(eq(seedMovie), any())).doSuspendableAnswer {
+            @Suppress("UNCHECKED_CAST")
+            val imdbId = it.arguments[1] as suspend () -> String?
+            suppliedImdbId = imdbId()
+            result
+        }
     }
 
     private fun newViewModel() =
@@ -57,30 +79,27 @@ class DetailViewModelTest {
     }
 
     @Test
-    fun init_fetchesReviewsAndTrailersForMovieId() = runTest {
+    fun init_fetchesTheDetailsAndHandsTheirImdbIdToRatings() = runTest {
         newViewModel()
         runCurrent()
-        verify(movieRepository).reviews(movieId)
-        verify(movieRepository).trailers(movieId)
+        verify(movieRepository).details(movieId)
+        assertEquals("tt42", suppliedImdbId)
     }
 
     @Test
-    fun uiState_carriesMovieReviewsAndTrailers() = runTest(UnconfinedTestDispatcher()) {
-        val reviews = listOf(Review(commentId = "a"), Review(commentId = "b"))
-        val trailers = listOf(Trailer(trailerId = "t"))
-        whenever(movieRepository.reviews(movieId)).thenReturn(reviews)
-        whenever(movieRepository.trailers(movieId)).thenReturn(trailers)
+    fun uiState_carriesTheDetailsTrailersAndReviews() = runTest(UnconfinedTestDispatcher()) {
         val vm = newViewModel()
         collect(vm)
         assertEquals(seedMovie, vm.uiState.value.movie)
-        assertEquals(reviews, vm.uiState.value.reviews)
-        assertEquals(trailers, vm.uiState.value.trailers)
+        assertEquals(details, vm.uiState.value.details)
+        assertEquals(details.reviews, vm.uiState.value.reviews)
+        assertEquals(details.trailers, vm.uiState.value.trailers)
     }
 
     @Test
     fun uiState_carriesRatings() = runTest(UnconfinedTestDispatcher()) {
         val ratings = MovieRatings(listOf(Rating(RatingSource.IMDB, "8.8/10", 88)), "https://rt")
-        whenever(ratingsRepository.ratings(seedMovie)).thenReturn(ratings)
+        stubRatings(ratings)
         val vm = newViewModel()
         collect(vm)
         assertEquals(ratings, vm.uiState.value.ratings)
@@ -88,8 +107,8 @@ class DetailViewModelTest {
 
     @Test
     fun tmdbScore_showsBeforeTheRatingsLookupFinishes() = runTest(UnconfinedTestDispatcher()) {
-        // The lookup (TMDb external_ids + OMDb) never returns, e.g. on a captive network.
-        whenever(ratingsRepository.ratings(seedMovie)).doSuspendableAnswer { awaitCancellation() }
+        // The lookup (TMDb + OMDb) never returns, e.g. on a captive network.
+        whenever(movieRepository.details(movieId)).doSuspendableAnswer { awaitCancellation() }
         val vm = newViewModel()
         assertEquals(
             listOf(Rating(RatingSource.TMDB, "7.5/10", 75)),
@@ -103,13 +122,30 @@ class DetailViewModelTest {
     }
 
     @Test
-    fun fetchFailure_keepsEmptyLists() = runTest(UnconfinedTestDispatcher()) {
-        whenever(movieRepository.reviews(movieId)).thenThrow(RuntimeException("boom"))
-        whenever(movieRepository.trailers(movieId)).thenThrow(RuntimeException("boom"))
+    fun detailsFailure_leavesThemOutAndStillLooksUpRatings() = runTest(UnconfinedTestDispatcher()) {
+        val ratings = MovieRatings(listOf(Rating(RatingSource.IMDB, "8.8/10", 88)))
+        whenever(movieRepository.details(movieId)).thenThrow(RuntimeException("boom"))
+        stubRatings(ratings)
         val vm = newViewModel()
         collect(vm)
+        assertNull(vm.uiState.value.details)
         assertEquals(emptyList<Review>(), vm.uiState.value.reviews)
         assertEquals(emptyList<Trailer>(), vm.uiState.value.trailers)
+        assertEquals(ratings, vm.uiState.value.ratings)
+        // No id to give: the repository looks it up itself.
+        assertNull(suppliedImdbId)
+    }
+
+    @Test
+    fun cachedRatings_dontWaitForTheDetails() = runTest(UnconfinedTestDispatcher()) {
+        // The details never arrive; a fresh cache answers without asking for the IMDb id.
+        whenever(movieRepository.details(movieId)).doSuspendableAnswer { awaitCancellation() }
+        val ratings = MovieRatings(listOf(Rating(RatingSource.IMDB, "8.8/10", 88)))
+        whenever(ratingsRepository.ratings(eq(seedMovie), any())).thenReturn(ratings)
+        val vm = newViewModel()
+        collect(vm)
+        assertEquals(ratings, vm.uiState.value.ratings)
+        assertNull(vm.uiState.value.details)
     }
 
     @Test

@@ -131,6 +131,25 @@ class AppScaffoldTest {
 
     @Test
     @Config(qualifiers = "w1280dp-h800dp")
+    fun tablet_aRelatedMovieReplacesTheOneBesideTheGridUntilBack() {
+        setApp()
+        act {
+            select(TopLevelDestination.SEARCH)
+            openMovieFromList(sampleMovie(1))
+            openRelatedMovie(sampleMovie(2))
+        }
+        shown("search")
+        shown("movie 2")
+        absent("movie 1")
+
+        act { back() }
+        shown("search")
+        shown("movie 1")
+        absent("movie 2")
+    }
+
+    @Test
+    @Config(qualifiers = "w1280dp-h800dp")
     fun tablet_aMovieFromTheFeedIsFullScreen() {
         setApp()
         act { openMovie(sampleMovie(3)) }
@@ -183,6 +202,26 @@ class AppScaffoldTest {
         act { back() }
         act { navigate(CategoryRoute(MovieCategory.POPULAR)) }
         shown("grid POPULAR tapped 0")
+    }
+
+    @Test
+    fun theSameMovieOpenedTwice_getsItsOwnState() {
+        // A → B → A: the second A is a new entry, not the first one's state.
+        setApp()
+        act { openMovie(sampleMovie(1)) }
+        composeRule.onNodeWithText("movie 1 tapped 0").performClick()
+        act {
+            openRelatedMovie(sampleMovie(2))
+            openRelatedMovie(sampleMovie(1))
+        }
+        shown("movie 1 tapped 0")
+
+        // Popping the second A leaves the first one's state (and ViewModel store) alone.
+        act {
+            back()
+            back()
+        }
+        shown("movie 1 tapped 1")
     }
 
     private fun Route.label(): String = when (this) {

@@ -187,6 +187,7 @@ private fun AppScreen(route: Route, navigation: AppNavigationState, twoPane: Boo
         is MovieDetailRoute -> DetailRoute(
             movie = route.movie,
             onNavigateUp = navigation::back,
+            onMovieClick = navigation::openRelatedMovie,
             // Beside its list there is nothing to go "up" to.
             showNavigateUp = !(twoPane && route.listTab != null),
         )

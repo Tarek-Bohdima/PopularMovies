@@ -4,8 +4,7 @@ import androidx.paging.testing.ErrorRecovery
 import androidx.paging.testing.asSnapshot
 import io.github.tarekbohdima.cinescope.core.model.Genre
 import io.github.tarekbohdima.cinescope.core.model.MovieCategory
-import io.github.tarekbohdima.cinescope.core.model.Review
-import io.github.tarekbohdima.cinescope.core.model.Trailer
+import io.github.tarekbohdima.cinescope.core.model.MovieDetails
 import io.github.tarekbohdima.cinescope.core.network.MovieNetworkDataSource
 import io.github.tarekbohdima.cinescope.core.network.MoviePage
 import io.github.tarekbohdima.cinescope.core.testing.sampleMovie
@@ -22,7 +21,7 @@ import org.mockito.kotlin.whenever
 
 class DefaultMovieRepositoryTest {
     private val network = mock<MovieNetworkDataSource>()
-    private val repository = DefaultMovieRepository(network)
+    private val repository = DefaultMovieRepository(network, watchRegion = { "DE" })
 
     private fun page(page: Int, totalPages: Int, vararg ids: Int) =
         MoviePage(ids.map(::sampleMovie), page, totalPages)
@@ -150,17 +149,10 @@ class DefaultMovieRepositoryTest {
     }
 
     @Test
-    fun reviews_delegatesToNetwork() = runTest {
-        val expected = listOf(Review(commentId = "r"))
-        whenever(network.reviews(42)).thenReturn(expected)
-        assertEquals(expected, repository.reviews(42))
-    }
-
-    @Test
-    fun trailers_delegatesToNetwork() = runTest {
-        val expected = listOf(Trailer(key = "k"))
-        whenever(network.trailers(42)).thenReturn(expected)
-        assertEquals(expected, repository.trailers(42))
+    fun details_asksForTheUsersWatchRegion() = runTest {
+        val expected = MovieDetails(movieId = 42, tagline = "t")
+        whenever(network.details(42, "DE")).thenReturn(expected)
+        assertEquals(expected, repository.details(42))
     }
 
     @Test

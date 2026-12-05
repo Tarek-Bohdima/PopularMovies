@@ -10,9 +10,9 @@
 ![Static analysis](https://img.shields.io/badge/static_analysis-detekt-E00000)
 ![License](https://img.shields.io/badge/license-all_rights_reserved-lightgrey)
 
-CineScope is an Android app for discovering movies from [The Movie DB][tmdb]: browse trending, now-playing, popular, top-rated and upcoming lists, search by title and genre, compare ratings, read reviews, play trailers and keep favorites locally — viewable offline. It adapts to phones, foldables and tablets. An in-app trailer player, a watchlist and settings are on the way.
+CineScope is an Android app for discovering movies from [The Movie DB][tmdb]: browse trending, now-playing, popular, top-rated and upcoming lists, search by title and genre, compare ratings, see the cast and where to stream, rent or buy a movie, read reviews, play trailers and keep favorites locally — viewable offline. It adapts to phones, foldables and tablets. An in-app trailer player, a watchlist and settings are on the way.
 
-> _This product uses the TMDb API but is not endorsed or certified by TMDb. External ratings are provided by [OMDb][omdb] (CC BY-NC 4.0)._
+> _This product uses the TMDb API but is not endorsed or certified by TMDb. External ratings are provided by [OMDb][omdb] (CC BY-NC 4.0). Where-to-watch data is provided by [JustWatch][justwatch]._
 
 <p>
   <img src="ScreenShots/01-home-phone.png" width="220" alt="Home feed">
@@ -24,7 +24,8 @@ CineScope is an Android app for discovering movies from [The Movie DB][tmdb]: br
 
 - **Browse** a home feed: a carousel of this week's trending movies and a row per list (trending, now playing, popular, top rated, coming soon), with "See all" opening an adaptive grid that keeps loading as you scroll.
 - **Search** by title, by genre, or both, in the Search tab. Results follow the text as you type, page in as you scroll, and survive switching tabs or the app being closed in the background.
-- **Open a movie** for a backdrop hero, ratings, overview, trailer thumbnails and reviews.
+- **Open a movie** for a backdrop hero, runtime, tagline and genres, who directed and wrote it, its budget and box office, the cast, trailers, reviews, and rows of similar movies to jump to — all from a single TMDb request.
+- **See where to watch it**: the streaming services, stores and free options in your country, with a link to every option on TMDb. Streaming data from [JustWatch][justwatch].
 - **Adapts to the window**: a bottom bar on phones and a navigation rail on wider screens, where a grid and the movie you pick sit side by side.
 - **Compare ratings** from IMDb, Metacritic and TMDb side by side, with a link to the movie's Rotten Tomatoes page. External ratings come from [OMDb][omdb] and are cached for a week.
 - **Favorite** a movie with the heart button. Favorites live in the Library tab, persist locally in Room and stay accessible while offline.
@@ -73,7 +74,7 @@ The app is split into layered Gradle modules. Every cross-layer dependency is a 
                   │                    (MovieDto → Movie at the edge)
                   └─► :core:database   FavoritesLocalDataSource ← Room 3 → favorite_movies.db
                                        (MovieEntity ↔ Movie at the edge)
-                          all ──► :core:model   Movie · Genre · Review · Trailer · MovieCategory
+                          all ──► :core:model   Movie · MovieDetails · Genre · Review · Trailer · MovieCategory
 ```
 
 Dependencies only point down: features never depend on each other (the app wires them with navigation callbacks), and core modules never depend on features. Implementations are `internal`; Hilt binds them to the public interfaces.
@@ -121,9 +122,9 @@ CineScope started in 2020 as a small Java app and has since been rebuilt on the 
 
 ### Phone
 
-| Home | Movie | See all | Search |
-| --- | --- | --- | --- |
-| <img src="ScreenShots/01-home-phone.png" width="200"> | <img src="ScreenShots/02-detail-phone.png" width="200"> | <img src="ScreenShots/03-grid-phone.png" width="200"> | <img src="ScreenShots/06-search-phone.png" width="200"> |
+| Home | Movie | Where to watch | Cast and trailers | See all | Search |
+| --- | --- | --- | --- | --- | --- |
+| <img src="ScreenShots/01-home-phone.png" width="160"> | <img src="ScreenShots/02-detail-phone.png" width="160"> | <img src="ScreenShots/08-detail-watch-phone.png" width="160"> | <img src="ScreenShots/09-detail-cast-phone.png" width="160"> | <img src="ScreenShots/03-grid-phone.png" width="160"> | <img src="ScreenShots/06-search-phone.png" width="160"> |
 
 ### Tablet
 
@@ -143,3 +144,4 @@ Copyright © 2020–2026 Tarek Bohdima. **All rights reserved.** The code is pub
 [tmdb-signup]: https://developers.themoviedb.org/3/getting-started/introduction
 [omdb]: https://www.omdbapi.com/
 [omdb-key]: https://www.omdbapi.com/apikey.aspx
+[justwatch]: https://www.justwatch.com/

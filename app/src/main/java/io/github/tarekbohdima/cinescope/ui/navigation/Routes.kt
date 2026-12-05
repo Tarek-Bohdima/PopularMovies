@@ -39,7 +39,16 @@ data class CategoryRoute(val category: MovieCategory) : Route
  * so a movie open on one tab never shows beside another tab's grid.
  */
 @Parcelize
-data class MovieDetailRoute(val movie: Movie, val listTab: TopLevelDestination?) : Route
+data class MovieDetailRoute(
+    val movie: Movie,
+    val listTab: TopLevelDestination?,
+    /**
+     * Unique per opening (assigned by [AppNavigationState]). The same movie can be on the stack
+     * twice (A → B → A through related movies), and each entry needs its own key: entries with
+     * equal keys share their saved state and ViewModel store.
+     */
+    val instance: Int = 0,
+) : Route
 
 /** The navigation bar / rail destinations, each with its own back stack. */
 enum class TopLevelDestination(

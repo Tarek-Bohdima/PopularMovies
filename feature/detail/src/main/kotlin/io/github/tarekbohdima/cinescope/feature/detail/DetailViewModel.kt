@@ -10,10 +10,12 @@ import io.github.tarekbohdima.cinescope.core.data.FavoritesRepository
 import io.github.tarekbohdima.cinescope.core.data.MovieRepository
 import io.github.tarekbohdima.cinescope.core.data.RatingsRepository
 import io.github.tarekbohdima.cinescope.core.model.Movie
+import io.github.tarekbohdima.cinescope.core.model.MovieDetails
 import io.github.tarekbohdima.cinescope.core.model.MovieRatings
 import io.github.tarekbohdima.cinescope.core.model.Review
 import io.github.tarekbohdima.cinescope.core.model.Trailer
 import io.github.tarekbohdima.cinescope.core.model.withTmdbRating
+import kotlinx.coroutines.async
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -39,26 +41,18 @@ class DetailViewModel @AssistedInject constructor(
         fun create(movie: Movie): DetailViewModel
     }
 
-    private val reviews = MutableStateFlow<List<Review>>(emptyList())
-    private val trailers = MutableStateFlow<List<Trailer>>(emptyList())
+    private val details = MutableStateFlow<MovieDetails?>(null)
 
     // TMDb's score is already in memory: show it at once, and let the repository result (which
     // may wait on OMDb) replace it.
     private val ratings = MutableStateFlow(MovieRatings().withTmdbRating(movie))
 
     val uiState: StateFlow<DetailUiState> = combine(
-        reviews,
-        trailers,
+        details,
         ratings,
         favoritesRepository.isFavorite(movie.movieId),
-    ) { reviews, trailers, ratings, isFavorite ->
-        DetailUiState(
-            movie = movie,
-            reviews = reviews,
-            trailers = trailers,
-            ratings = ratings,
-            isFavorite = isFavorite,
-        )
+    ) { details, ratings, isFavorite ->
+        DetailUiState(movie = movie, details = details, ratings = ratings, isFavorite = isFavorite)
     }.stateIn(
         scope = viewModelScope,
         started = SharingStarted.WhileSubscribed(STATE_FLOW_STOP_TIMEOUT_MS),
@@ -66,19 +60,18 @@ class DetailViewModel @AssistedInject constructor(
     )
 
     init {
-        viewModelScope.launch {
-            runCatching { movieRepository.reviews(movie.movieId) }
-                .onSuccess { reviews.value = it }
-                .onFailure { Timber.w(it, "Fetching reviews failed") }
+        val loadedDetails = viewModelScope.async {
+            runCatching { movieRepository.details(movie.movieId) }
+                .onSuccess { details.value = it }
+                .onFailure { Timber.w(it, "Fetching movie details failed") }
+                .getOrNull()
         }
         viewModelScope.launch {
-            runCatching { movieRepository.trailers(movie.movieId) }
-                .onSuccess { trailers.value = it }
-                .onFailure { Timber.w(it, "Fetching trailers failed") }
-        }
-        viewModelScope.launch {
-            // The repository already degrades to cached or TMDb-only ratings on network errors.
-            ratings.value = ratingsRepository.ratings(movie)
+            // Runs alongside the details call: fresh cached ratings show at once. Only a refresh
+            // without a cached IMDb id waits for the details, which carry it and save the ratings
+            // lookup a request. The repository already degrades to cached or TMDb-only ratings on
+            // network errors.
+            ratings.value = ratingsRepository.ratings(movie) { loadedDetails.await()?.imdbId }
         }
     }
 
@@ -101,8 +94,11 @@ class DetailViewModel @AssistedInject constructor(
 /** Everything the detail screen renders, as one immutable value. */
 data class DetailUiState(
     val movie: Movie,
-    val reviews: List<Review> = emptyList(),
-    val trailers: List<Trailer> = emptyList(),
+    /** Null until TMDb answers, and when it can't. */
+    val details: MovieDetails? = null,
     val ratings: MovieRatings = MovieRatings(),
     val isFavorite: Boolean = false,
-)
+) {
+    val trailers: List<Trailer> get() = details?.trailers.orEmpty()
+    val reviews: List<Review> get() = details?.reviews.orEmpty()
+}

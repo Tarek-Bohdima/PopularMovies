@@ -9,8 +9,10 @@ import io.github.tarekbohdima.cinescope.core.data.DefaultFavoritesRepository
 import io.github.tarekbohdima.cinescope.core.data.DefaultMovieRepository
 import io.github.tarekbohdima.cinescope.core.data.DefaultRatingsRepository
 import io.github.tarekbohdima.cinescope.core.data.FavoritesRepository
+import io.github.tarekbohdima.cinescope.core.data.LocaleWatchRegion
 import io.github.tarekbohdima.cinescope.core.data.MovieRepository
 import io.github.tarekbohdima.cinescope.core.data.RatingsRepository
+import io.github.tarekbohdima.cinescope.core.data.WatchRegion
 import java.time.Clock
 import javax.inject.Singleton
 
@@ -29,6 +31,9 @@ internal interface DataModule {
     @Binds
     @Singleton
     fun bindRatingsRepository(impl: DefaultRatingsRepository): RatingsRepository
+
+    @Binds
+    fun bindWatchRegion(impl: LocaleWatchRegion): WatchRegion
 
     companion object {
         /** Wall-clock time for cache expiry; tests pass a fixed clock instead. */

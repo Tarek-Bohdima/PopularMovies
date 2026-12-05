@@ -7,8 +7,7 @@ import androidx.paging.filter
 import io.github.tarekbohdima.cinescope.core.model.Genre
 import io.github.tarekbohdima.cinescope.core.model.Movie
 import io.github.tarekbohdima.cinescope.core.model.MovieCategory
-import io.github.tarekbohdima.cinescope.core.model.Review
-import io.github.tarekbohdima.cinescope.core.model.Trailer
+import io.github.tarekbohdima.cinescope.core.model.MovieDetails
 import io.github.tarekbohdima.cinescope.core.network.MovieNetworkDataSource
 import javax.inject.Inject
 import kotlinx.coroutines.flow.Flow
@@ -20,6 +19,7 @@ import kotlinx.coroutines.flow.map
  */
 internal class DefaultMovieRepository @Inject constructor(
     private val network: MovieNetworkDataSource,
+    private val watchRegion: WatchRegion,
 ) : MovieRepository {
 
     @Volatile private var genres: List<Genre>? = null
@@ -45,9 +45,8 @@ internal class DefaultMovieRepository @Inject constructor(
     override suspend fun genres(): List<Genre> =
         genres ?: network.genres().also { if (it.isNotEmpty()) genres = it }
 
-    override suspend fun reviews(movieId: Int): List<Review> = network.reviews(movieId)
-
-    override suspend fun trailers(movieId: Int): List<Trailer> = network.trailers(movieId)
+    override suspend fun details(movieId: Int): MovieDetails =
+        network.details(movieId, watchRegion.region())
 
     /** [newSource] is called again on every refresh (a fresh source, and a fresh scan budget). */
     private fun pager(newSource: () -> MoviePagingSource): Flow<PagingData<Movie>> =

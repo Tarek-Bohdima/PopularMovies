@@ -39,7 +39,8 @@ class DefaultRatingsRepositoryTest {
     @Test
     fun freshCache_isServedWithoutTouchingTheNetwork() = runTest {
         whenever(local.cached(1)).thenReturn(cached(listOf(imdb), ageDays = 6))
-        assertEquals(MovieRatings(listOf(imdb, tmdb)), repository.ratings(movie))
+        val ratings = repository.ratings(movie) { error("A fresh cache must not wait for an id") }
+        assertEquals(MovieRatings(listOf(imdb, tmdb)), ratings)
         verify(movieNetwork, never()).imdbId(any())
         verify(ratingsNetwork, never()).ratings(any())
     }
@@ -55,12 +56,31 @@ class DefaultRatingsRepositoryTest {
     }
 
     @Test
+    fun aKnownImdbId_skipsTheLookup() = runTest {
+        whenever(local.cached(1)).thenReturn(null)
+        whenever(ratingsNetwork.ratings("tt9")).thenReturn(MovieRatings(listOf(imdb)))
+
+        assertEquals(MovieRatings(listOf(imdb, tmdb)), repository.ratings(movie) { "tt9" })
+        verify(movieNetwork, never()).imdbId(any())
+        verify(local).save(1, CachedRatings("tt9", MovieRatings(listOf(imdb)), now))
+    }
+
+    @Test
     fun staleCache_isRefreshedReusingTheCachedImdbId() = runTest {
         whenever(local.cached(1)).thenReturn(cached(listOf(imdb), ageDays = 8))
         whenever(ratingsNetwork.ratings("tt1")).thenReturn(MovieRatings(listOf(metacritic)))
 
-        assertEquals(MovieRatings(listOf(metacritic, tmdb)), repository.ratings(movie))
+        val ratings = repository.ratings(movie) { error("The cached id comes first") }
+        assertEquals(MovieRatings(listOf(metacritic, tmdb)), ratings)
         verify(movieNetwork, never()).imdbId(any())
+    }
+
+    @Test
+    fun noIdFromTheCaller_fallsBackToTheLookup() = runTest {
+        whenever(local.cached(1)).thenReturn(null)
+        whenever(movieNetwork.imdbId(1)).thenReturn("tt1")
+        whenever(ratingsNetwork.ratings("tt1")).thenReturn(MovieRatings(listOf(imdb)))
+        assertEquals(MovieRatings(listOf(imdb, tmdb)), repository.ratings(movie) { null })
     }
 
     @Test
