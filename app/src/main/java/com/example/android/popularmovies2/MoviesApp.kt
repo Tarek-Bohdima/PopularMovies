@@ -6,18 +6,11 @@
 package com.example.android.popularmovies2
 
 import android.app.Application
-import com.example.android.popularmovies2.ui.image.CoilImageLoader
-import com.example.android.popularmovies2.ui.image.ImageLoader
-import com.example.android.popularmovies2.ui.image.ImageLoaderHost
 import dagger.hilt.android.HiltAndroidApp
 import timber.log.Timber
 
 @HiltAndroidApp
-class MoviesApp :
-    Application(),
-    ImageLoaderHost {
-    override val imageLoader: ImageLoader by lazy { CoilImageLoader() }
-
+class MoviesApp : Application() {
     override fun onCreate() {
         super.onCreate()
         if (BuildConfig.DEBUG) {

@@ -5,6 +5,7 @@
  */
 package com.example.android.popularmovies2.ui.list
 
+import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.android.popularmovies2.Constants
@@ -13,10 +14,14 @@ import com.example.android.popularmovies2.data.model.Movie
 import com.example.android.popularmovies2.data.network.NetworkMonitor
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.filter
+import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import timber.log.Timber
@@ -25,51 +30,74 @@ import timber.log.Timber
 class MainViewModel @Inject constructor(
     private val repository: MovieRepository,
     networkMonitor: NetworkMonitor,
+    private val savedStateHandle: SavedStateHandle,
 ) : ViewModel() {
 
-    private val _popular = MutableStateFlow<List<Movie>>(emptyList())
-    val popular: StateFlow<List<Movie>> = _popular.asStateFlow()
+    // Survives configuration change and process death (replaces onSaveInstanceState).
+    private val sortOrder: StateFlow<SortOrder> =
+        savedStateHandle.getStateFlow(KEY_SORT_ORDER, SortOrder.POPULAR)
 
-    private val _topRated = MutableStateFlow<List<Movie>>(emptyList())
-    val topRated: StateFlow<List<Movie>> = _topRated.asStateFlow()
+    private val popular = MutableStateFlow<List<Movie>>(emptyList())
+    private val topRated = MutableStateFlow<List<Movie>>(emptyList())
+    private val isRefreshing = MutableStateFlow(false)
 
-    val favorites: StateFlow<List<Movie>> = repository.favoriteMovies()
-        .stateIn(
-            scope = viewModelScope,
-            started = SharingStarted.WhileSubscribed(STATE_FLOW_STOP_TIMEOUT_MS),
-            initialValue = emptyList(),
-        )
+    // null = not known yet (before the first NetworkMonitor emission), so the offline
+    // placeholder doesn't flash at startup.
+    private val isOnline: StateFlow<Boolean?> = networkMonitor.isOnline
+        .stateIn(viewModelScope, SharingStarted.Eagerly, initialValue = null)
 
-    val isOnline: StateFlow<Boolean> = networkMonitor.isOnline
-        .stateIn(
-            scope = viewModelScope,
-            started = SharingStarted.WhileSubscribed(STATE_FLOW_STOP_TIMEOUT_MS),
-            initialValue = false,
-        )
-
-    init {
-        Timber.tag(Constants.TAG).d("MainViewModel: get AppRepository instance")
-        refreshPopular()
-        refreshTopRated()
-    }
-
-    fun refreshPopular() {
-        viewModelScope.launch {
-            runCatching { repository.fetchPopularMovies() }
-                .onSuccess { _popular.value = it }
-                .onFailure {
-                    Timber.tag(Constants.TAG).w(it, "MainViewModel: popular fetch failed")
-                }
+    @OptIn(ExperimentalCoroutinesApi::class)
+    private val movies: Flow<List<Movie>> = sortOrder.flatMapLatest { order ->
+        when (order) {
+            SortOrder.POPULAR -> popular
+            SortOrder.TOP_RATED -> topRated
+            SortOrder.FAVORITES -> repository.favoriteMovies()
         }
     }
 
-    fun refreshTopRated() {
+    val uiState: StateFlow<MainUiState> =
+        combine(sortOrder, movies, isOnline, isRefreshing) { order, movies, online, refreshing ->
+            MainUiState(
+                sortOrder = order,
+                movies = movies,
+                // Favorites are local (Room), so they stay available offline.
+                showOfflineError = online == false && order != SortOrder.FAVORITES,
+                isRefreshing = refreshing,
+            )
+        }.stateIn(
+            scope = viewModelScope,
+            started = SharingStarted.WhileSubscribed(STATE_FLOW_STOP_TIMEOUT_MS),
+            initialValue = MainUiState(sortOrder = sortOrder.value),
+        )
+
+    init {
+        // Load on the first validated connection and reload whenever connectivity comes back.
         viewModelScope.launch {
-            runCatching { repository.fetchTopRatedMovies() }
-                .onSuccess { _topRated.value = it }
-                .onFailure {
-                    Timber.tag(Constants.TAG).w(it, "MainViewModel: topRated fetch failed")
-                }
+            isOnline.filter { it == true }.collect {
+                launch { fetch(SortOrder.POPULAR) }
+                launch { fetch(SortOrder.TOP_RATED) }
+            }
+        }
+    }
+
+    fun selectSortOrder(order: SortOrder) {
+        savedStateHandle[KEY_SORT_ORDER] = order
+        if (isOnline.value == true && order != SortOrder.FAVORITES) {
+            viewModelScope.launch { fetch(order) }
+        }
+    }
+
+    /** Pull-to-refresh / overflow "Refresh". Favorites are a live Room query: nothing to do. */
+    fun refresh() {
+        val order = sortOrder.value
+        if (order == SortOrder.FAVORITES || isOnline.value != true) return
+        viewModelScope.launch {
+            isRefreshing.value = true
+            try {
+                fetch(order)
+            } finally {
+                isRefreshing.value = false
+            }
         }
     }
 
@@ -78,7 +106,26 @@ class MainViewModel @Inject constructor(
         viewModelScope.launch { repository.deleteAllFavoriteMovies() }
     }
 
+    private suspend fun fetch(order: SortOrder) {
+        when (order) {
+            SortOrder.POPULAR -> runCatching { repository.fetchPopularMovies() }
+                .onSuccess { popular.value = it }
+                .onFailure {
+                    Timber.tag(Constants.TAG).w(it, "MainViewModel: popular fetch failed")
+                }
+
+            SortOrder.TOP_RATED -> runCatching { repository.fetchTopRatedMovies() }
+                .onSuccess { topRated.value = it }
+                .onFailure {
+                    Timber.tag(Constants.TAG).w(it, "MainViewModel: topRated fetch failed")
+                }
+
+            SortOrder.FAVORITES -> Unit
+        }
+    }
+
     private companion object {
         const val STATE_FLOW_STOP_TIMEOUT_MS = 5_000L
+        const val KEY_SORT_ORDER = "sortOrder"
     }
 }

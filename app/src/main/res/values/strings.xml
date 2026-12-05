@@ -10,11 +10,13 @@
     <string name="menu_refresh">Refresh</string>
     <string name="reviews_title">Reviews</string>
     <string name="trailers_title">Trailers</string>
-    <string name="image_button_content_description">expand or collapse arrow</string>
+    <string name="expand_review">Show full review</string>
+    <string name="collapse_review">Show less</string>
     <string name="like_unlike">Like/Unlike</string>
     <string name="delete_all_favorites">Delete All Favorites</string>
-
-    <!--    for databinding-->
-    <string name="poster_url">https://image.tmdb.org/t/p/w185/%1$s</string>
-    <string name="backdrop_url">https://image.tmdb.org/t/p/w500/%1$s</string>
+    <string name="popular_movies_title">Popular Movies</string>
+    <string name="top_rated_movies_title">Top Rated Movies</string>
+    <string name="navigate_up">Navigate up</string>
+    <string name="more_options">More options</string>
+    <string name="rating">Rating</string>
 </resources>

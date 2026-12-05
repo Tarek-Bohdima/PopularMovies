@@ -47,6 +47,23 @@ class NetworkDataSourceTest {
     }
 
     @Test
+    fun popularMovies_dropsDuplicateIdsKeepingFirst() = runTest {
+        val dtos = listOf(sampleDto(1), sampleDto(2), sampleDto(1).copy(originalTitle = "dup"))
+        whenever(movieApi.getMoviesByPath(eq("popular"), anyApiKey()))
+            .thenReturn(MoviesList(results = dtos))
+        val movies = dataSource.popularMovies()
+        assertEquals(listOf(1, 2), movies.map { it.movieId })
+        assertEquals("title-1", movies[0].originalTitle)
+    }
+
+    @Test
+    fun topRatedMovies_dropsDuplicateIds() = runTest {
+        whenever(movieApi.getMoviesByPath(eq("top_rated"), anyApiKey()))
+            .thenReturn(MoviesList(results = listOf(sampleDto(3), sampleDto(3))))
+        assertEquals(listOf(3), dataSource.topRatedMovies().map { it.movieId })
+    }
+
+    @Test
     fun topRatedMovies_mapsDtosToDomain() = runTest {
         whenever(movieApi.getMoviesByPath(eq("top_rated"), anyApiKey()))
             .thenReturn(MoviesList(results = listOf(sampleDto(3))))
