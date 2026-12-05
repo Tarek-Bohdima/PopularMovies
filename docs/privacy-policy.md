@@ -32,4 +32,4 @@ Any change to this policy will be published here, with a new date above.
 
 ## Contact
 
-Questions about this policy: CONTACT_EMAIL
+Questions about this policy: [feedback.tarekapp@gmail.com](mailto:feedback.tarekapp@gmail.com)
