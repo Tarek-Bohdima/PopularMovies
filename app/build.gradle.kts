@@ -46,8 +46,8 @@ android {
         applicationId = "io.github.tarekbohdima.cinescope"
         // versionName is the release tag without its "v" (the release workflow checks it);
         // versionCode goes up by one for every build uploaded to Play.
-        versionCode = 1
-        versionName = "1.0.0"
+        versionCode = 2
+        versionName = "1.0.1"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
