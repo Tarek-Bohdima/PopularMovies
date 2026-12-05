@@ -9,11 +9,13 @@ import dagger.hilt.android.lifecycle.HiltViewModel
 import io.github.tarekbohdima.cinescope.core.data.FavoritesRepository
 import io.github.tarekbohdima.cinescope.core.data.MovieRepository
 import io.github.tarekbohdima.cinescope.core.data.RatingsRepository
+import io.github.tarekbohdima.cinescope.core.data.WatchlistRepository
 import io.github.tarekbohdima.cinescope.core.model.Movie
 import io.github.tarekbohdima.cinescope.core.model.MovieDetails
 import io.github.tarekbohdima.cinescope.core.model.MovieRatings
 import io.github.tarekbohdima.cinescope.core.model.Review
 import io.github.tarekbohdima.cinescope.core.model.Trailer
+import io.github.tarekbohdima.cinescope.core.model.WatchStatus
 import io.github.tarekbohdima.cinescope.core.model.withTmdbRating
 import kotlinx.coroutines.async
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -34,6 +36,7 @@ class DetailViewModel @AssistedInject constructor(
     private val movieRepository: MovieRepository,
     private val favoritesRepository: FavoritesRepository,
     private val ratingsRepository: RatingsRepository,
+    private val watchlistRepository: WatchlistRepository,
 ) : ViewModel() {
 
     @AssistedFactory
@@ -51,8 +54,15 @@ class DetailViewModel @AssistedInject constructor(
         details,
         ratings,
         favoritesRepository.isFavorite(movie.movieId),
-    ) { details, ratings, isFavorite ->
-        DetailUiState(movie = movie, details = details, ratings = ratings, isFavorite = isFavorite)
+        watchlistRepository.status(movie.movieId),
+    ) { details, ratings, isFavorite, watchStatus ->
+        DetailUiState(
+            movie = movie,
+            details = details,
+            ratings = ratings,
+            isFavorite = isFavorite,
+            watchStatus = watchStatus,
+        )
     }.stateIn(
         scope = viewModelScope,
         started = SharingStarted.WhileSubscribed(STATE_FLOW_STOP_TIMEOUT_MS),
@@ -86,6 +96,11 @@ class DetailViewModel @AssistedInject constructor(
         }
     }
 
+    /** Puts the movie on the watchlist with [status], moves it there, or (null) takes it off. */
+    fun setWatchStatus(status: WatchStatus?) {
+        viewModelScope.launch { watchlistRepository.setStatus(movie, status) }
+    }
+
     private companion object {
         const val STATE_FLOW_STOP_TIMEOUT_MS = 5_000L
     }
@@ -98,6 +113,8 @@ data class DetailUiState(
     val details: MovieDetails? = null,
     val ratings: MovieRatings = MovieRatings(),
     val isFavorite: Boolean = false,
+    /** Null when the movie isn't on the watchlist. */
+    val watchStatus: WatchStatus? = null,
 ) {
     /**
      * The trailers the app can play: YouTube videos (TMDb also lists a few on Vimeo) whose key is a

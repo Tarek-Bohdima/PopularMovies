@@ -97,6 +97,7 @@ import io.github.tarekbohdima.cinescope.core.model.Review
 import io.github.tarekbohdima.cinescope.core.model.Trailer
 import io.github.tarekbohdima.cinescope.core.model.WatchProvider
 import io.github.tarekbohdima.cinescope.core.model.WatchProviders
+import io.github.tarekbohdima.cinescope.core.model.WatchStatus
 import io.github.tarekbohdima.cinescope.core.model.tmdbRating
 import timber.log.Timber
 
@@ -137,6 +138,7 @@ fun DetailRoute(
     )
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val trailerLauncher = rememberTrailerLauncher()
+    val movieSharer = rememberMovieSharer()
     val uriHandler = LocalUriHandler.current
     // Which trailer plays in the app: UI state, kept across process death.
     var playingKey by rememberSaveable { mutableStateOf<String?>(null) }
@@ -148,6 +150,8 @@ fun DetailRoute(
         uiState = uiState,
         onNavigateUp = onNavigateUp,
         onToggleFavorite = viewModel::toggleFavorite,
+        onSetWatchStatus = viewModel::setWatchStatus,
+        onShare = { movieSharer.share(movie) },
         onTrailerClick = { trailer -> playingKey = trailer.key },
         playingTrailer = uiState.trailers.firstOrNull { it.key == playingKey },
         onClosePlayer = { playingKey = null },
@@ -193,6 +197,8 @@ fun DetailScreen(
     onClosePlayer: () -> Unit = {},
     onOpenInYouTube: (Trailer) -> Unit = {},
     trailerPlayer: @Composable (Trailer, Modifier) -> Unit = { _, _ -> },
+    onSetWatchStatus: (WatchStatus?) -> Unit = {},
+    onShare: () -> Unit = {},
 ) {
     val listState = rememberLazyListState()
     val heroScrolledAway by remember {
@@ -231,7 +237,10 @@ fun DetailScreen(
                 ActionRow(
                     isFavorite = uiState.isFavorite,
                     onToggleFavorite = onToggleFavorite,
-                    firstTrailer = uiState.trailers.firstOrNull { it.key != null },
+                    watchStatus = uiState.watchStatus,
+                    onSetWatchStatus = onSetWatchStatus,
+                    onShare = onShare,
+                    firstTrailer = uiState.trailers.firstOrNull(),
                     onTrailerClick = onTrailerClick,
                 )
             }
@@ -450,45 +459,6 @@ private fun runtimeText(totalMinutes: Int): String {
         stringResource(R.string.runtime_hours_minutes, runtime.hours, runtime.minutes)
     } else {
         stringResource(R.string.runtime_minutes, runtime.minutes)
-    }
-}
-
-@Composable
-private fun ActionRow(
-    isFavorite: Boolean,
-    onToggleFavorite: () -> Unit,
-    firstTrailer: Trailer?,
-    onTrailerClick: (Trailer) -> Unit,
-) {
-    Row(
-        modifier = Modifier.padding(horizontal = ScreenPadding),
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        if (firstTrailer != null) {
-            Button(
-                onClick = { onTrailerClick(firstTrailer) },
-                modifier = Modifier.testTag(DetailTestTags.PLAY_TRAILER),
-            ) {
-                Icon(painterResource(R.drawable.ic_play_arrow), contentDescription = null)
-                Text(stringResource(R.string.play_trailer), Modifier.padding(start = 8.dp))
-            }
-        }
-        FilledTonalIconToggleButton(
-            checked = isFavorite,
-            onCheckedChange = { onToggleFavorite() },
-            modifier = Modifier.testTag(DetailTestTags.FAVORITE),
-        ) {
-            Icon(
-                painter = painterResource(
-                    if (isFavorite) CineScopeIcons.Favorite else CineScopeIcons.FavoriteBorder,
-                ),
-                contentDescription = stringResource(
-                    if (isFavorite) R.string.remove_from_favorites else R.string.add_to_favorites,
-                ),
-                tint = MaterialTheme.colorScheme.primary,
-            )
-        }
     }
 }
 
@@ -755,6 +725,8 @@ object DetailTestTags {
     const val LIST = "detail_list"
     const val FAVORITE = "favorite_toggle"
     const val PLAY_TRAILER = "play_trailer"
+    const val WATCHLIST = "watchlist_button"
+    const val SHARE = "share_button"
     const val REVIEW_TEXT = "review_text"
     const val ROTTEN_TOMATOES_LINK = "rotten_tomatoes_link"
     const val RELEASE_AND_RUNTIME = "release_and_runtime"

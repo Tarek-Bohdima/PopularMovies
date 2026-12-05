@@ -43,6 +43,7 @@ dependencies {
     implementation(projects.feature.home)
     implementation(projects.feature.detail)
     implementation(projects.feature.search)
+    implementation(projects.feature.library)
     implementation(projects.core.designsystem)
     implementation(projects.core.model)
 

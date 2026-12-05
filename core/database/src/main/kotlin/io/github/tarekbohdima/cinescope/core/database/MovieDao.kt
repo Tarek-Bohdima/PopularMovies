@@ -8,7 +8,8 @@ import kotlinx.coroutines.flow.Flow
 
 @Dao
 internal interface MovieDao {
-    @Query("SELECT * FROM favorite_movies")
+    /** Most recently added first (the generated key grows with each insert). */
+    @Query("SELECT * FROM favorite_movies ORDER BY id DESC")
     fun getAllMovies(): Flow<List<MovieEntity>>
 
     @Query("SELECT EXISTS(SELECT 1 FROM favorite_movies WHERE tmdb_id = :tmdbId)")

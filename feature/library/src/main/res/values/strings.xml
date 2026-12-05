@@ -1,0 +1,25 @@
+<resources>
+    <string name="library_title">Library</string>
+    <string name="shelf_favorites">Favorites</string>
+    <string name="shelf_want_to_watch">Want to watch</string>
+    <string name="shelf_watched">Watched</string>
+    <string name="favorites_empty_title">No favorites yet</string>
+    <string name="favorites_empty_body">Tap the heart on a movie to keep it here.</string>
+    <string name="want_to_watch_empty_title">Nothing to watch yet</string>
+    <string name="want_to_watch_empty_body">Add a movie with the bookmark on its page to watch it later.</string>
+    <string name="watched_empty_title">Nothing watched yet</string>
+    <string name="watched_empty_body">Mark a movie as watched from the bookmark on its page.</string>
+    <string name="sort">Sort</string>
+    <string name="sort_recent">Recently added</string>
+    <string name="sort_title">Title</string>
+    <string name="sort_rating">Rating</string>
+    <string name="more_options">More options</string>
+    <string name="remove_all_favorites">Remove all favorites</string>
+    <string name="remove_all_favorites_confirm">Remove every movie from your favorites?</string>
+    <string name="clear_want_to_watch">Clear Want to watch</string>
+    <string name="clear_want_to_watch_confirm">Remove every movie from Want to watch?</string>
+    <string name="clear_watched">Clear Watched</string>
+    <string name="clear_watched_confirm">Remove every movie from Watched?</string>
+    <string name="remove">Remove</string>
+    <string name="cancel">Cancel</string>
+</resources>

@@ -1,7 +1,6 @@
 package io.github.tarekbohdima.cinescope.feature.home
 
 import androidx.paging.testing.asSnapshot
-import io.github.tarekbohdima.cinescope.core.data.FavoritesRepository
 import io.github.tarekbohdima.cinescope.core.data.MovieRepository
 import io.github.tarekbohdima.cinescope.core.data.NetworkMonitor
 import io.github.tarekbohdima.cinescope.core.data.completePagingData
@@ -32,23 +31,18 @@ class MovieGridViewModelTest {
     @get:Rule val mainDispatcherRule = MainDispatcherRule()
 
     private val movieRepository = mock<MovieRepository>()
-    private val favoritesRepository = mock<FavoritesRepository>()
     private val networkMonitor = mock<NetworkMonitor>()
     private val online = MutableStateFlow(false)
-    private val favorites = MutableStateFlow<List<Movie>>(emptyList())
     private val topRated = listOf(sampleMovie(1), sampleMovie(2))
-    private val category = MovieGridSource.Category(TOP_RATED)
 
     @Before
     fun setUp() {
         whenever(networkMonitor.isOnline).thenReturn(online)
-        whenever(favoritesRepository.favorites()).thenReturn(favorites)
         whenever(movieRepository.pagedMovies(TOP_RATED))
             .thenReturn(flowOf(completePagingData(topRated)))
     }
 
-    private fun newViewModel(source: MovieGridSource) =
-        MovieGridViewModel(source, movieRepository, favoritesRepository, networkMonitor)
+    private fun newViewModel() = MovieGridViewModel(TOP_RATED, movieRepository, networkMonitor)
 
     private fun TestScope.collect(vm: MovieGridViewModel) {
         backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { vm.uiState.collect {} }
@@ -56,26 +50,14 @@ class MovieGridViewModelTest {
 
     @Test
     fun category_pagesThroughItsList() = runTest {
-        val vm = newViewModel(category)
-        assertEquals(topRated, vm.movies.asSnapshot())
-        verify(favoritesRepository, never()).favorites()
-    }
-
-    @Test
-    fun favorites_followTheRepository() = runTest {
-        val vm = newViewModel(MovieGridSource.Favorites)
-        assertEquals(emptyList<Movie>(), vm.movies.asSnapshot())
-
-        favorites.value = listOf(sampleMovie(7))
-        assertEquals(listOf(7), vm.movies.asSnapshot().map { it.movieId })
-        verify(movieRepository, never()).pagedMovies(any())
+        assertEquals(topRated, newViewModel().movies.asSnapshot())
     }
 
     @Test
     fun uiState_followsTheConnection() = runTest(UnconfinedTestDispatcher()) {
-        val vm = newViewModel(category)
+        val vm = newViewModel()
         collect(vm)
-        assertEquals(MovieGridUiState(category, isOnline = false), vm.uiState.value)
+        assertEquals(MovieGridUiState(TOP_RATED, isOnline = false), vm.uiState.value)
 
         online.value = true
         assertEquals(true, vm.uiState.value.isOnline)
@@ -84,14 +66,6 @@ class MovieGridViewModelTest {
     @Test
     fun uiState_isUnknownOnlineUntilTheMonitorReports() {
         whenever(networkMonitor.isOnline).thenReturn(MutableStateFlow(true))
-        assertEquals(null, newViewModel(category).uiState.value.isOnline)
-    }
-
-    @Test
-    fun removeAllFavorites_clearsTheRepository() = runTest {
-        val vm = newViewModel(MovieGridSource.Favorites)
-        vm.removeAllFavorites()
-        runCurrent()
-        verify(favoritesRepository).clear()
+        assertEquals(null, newViewModel().uiState.value.isOnline)
     }
 }

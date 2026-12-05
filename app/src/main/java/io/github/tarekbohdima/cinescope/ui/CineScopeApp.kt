@@ -39,7 +39,7 @@ import io.github.tarekbohdima.cinescope.core.designsystem.component.MessageState
 import io.github.tarekbohdima.cinescope.feature.detail.DetailRoute
 import io.github.tarekbohdima.cinescope.feature.home.HomeRoute as HomeScreenRoute
 import io.github.tarekbohdima.cinescope.feature.home.MovieGridRoute
-import io.github.tarekbohdima.cinescope.feature.home.MovieGridSource
+import io.github.tarekbohdima.cinescope.feature.library.LibraryRoute as LibraryScreenRoute
 import io.github.tarekbohdima.cinescope.feature.search.SearchRoute as SearchScreenRoute
 import io.github.tarekbohdima.cinescope.ui.navigation.AppNavigationState
 import io.github.tarekbohdima.cinescope.ui.navigation.CategoryRoute
@@ -178,17 +178,14 @@ private fun AppScreen(route: Route, navigation: AppNavigationState, twoPane: Boo
         )
 
         is CategoryRoute -> MovieGridRoute(
-            source = MovieGridSource.Category(route.category),
+            category = route.category,
             onMovieClick = navigation::openMovieFromList,
             onNavigateUp = navigation::back,
         )
 
         SearchRoute -> SearchScreenRoute(onMovieClick = navigation::openMovieFromList)
 
-        LibraryRoute -> MovieGridRoute(
-            source = MovieGridSource.Favorites,
-            onMovieClick = navigation::openMovieFromList,
-        )
+        LibraryRoute -> LibraryScreenRoute(onMovieClick = navigation::openMovieFromList)
 
         is MovieDetailRoute -> DetailRoute(
             movie = route.movie,

@@ -32,16 +32,13 @@ class MovieGridScreenTest {
     @get:Rule val composeRule = createComposeRule()
 
     private val movies = listOf(sampleMovie(1), sampleMovie(2))
-    private val topRated = MovieGridUiState(MovieGridSource.Category(MovieCategory.TOP_RATED))
-    private val favorites = MovieGridUiState(MovieGridSource.Favorites)
+    private val topRated = MovieGridUiState(MovieCategory.TOP_RATED)
     private var clicked: Movie? = null
-    private var removedAll = 0
     private var navigatedUp = 0
 
     private fun setScreen(
         uiState: MovieGridUiState,
         data: PagingData<Movie> = completePagingData(movies),
-        withUp: Boolean = true,
     ) {
         composeRule.setContent {
             CineScopeTheme {
@@ -49,8 +46,7 @@ class MovieGridScreenTest {
                     uiState = uiState,
                     movies = flowOf(data).collectAsLazyPagingItems(),
                     onMovieClick = { clicked = it },
-                    onRemoveAllFavorites = { removedAll++ },
-                    onNavigateUp = if (withUp) ({ navigatedUp++ }) else null,
+                    onNavigateUp = { navigatedUp++ },
                 )
             }
         }
@@ -81,45 +77,6 @@ class MovieGridScreenTest {
         setScreen(topRated)
         composeRule.onNodeWithContentDescription("Navigate up").performClick()
         assertEquals(1, navigatedUp)
-    }
-
-    @Test
-    fun topLevel_hasNoUpArrow() {
-        setScreen(favorites, withUp = false)
-        composeRule.onNodeWithContentDescription("Navigate up").assertDoesNotExist()
-    }
-
-    @Test
-    fun removeAllFavorites_asksFirst() {
-        setScreen(favorites, withUp = false)
-        composeRule.onNodeWithContentDescription("More options").performClick()
-        composeRule.onNodeWithText("Remove all favorites").performClick()
-        assertEquals(0, removedAll)
-        composeRule.onNodeWithText("Remove").performClick()
-        assertEquals(1, removedAll)
-    }
-
-    @Test
-    fun removeAllFavorites_cancelKeepsThem() {
-        setScreen(favorites, withUp = false)
-        composeRule.onNodeWithContentDescription("More options").performClick()
-        composeRule.onNodeWithText("Remove all favorites").performClick()
-        composeRule.onNodeWithText("Cancel").performClick()
-        assertEquals(0, removedAll)
-    }
-
-    @Test
-    fun categoryHasNoFavoritesMenu() {
-        setScreen(topRated)
-        composeRule.onNodeWithContentDescription("More options").assertDoesNotExist()
-    }
-
-    @Test
-    fun emptyFavorites_showsMessageAndNoMenu() {
-        setScreen(favorites, data = completePagingData(), withUp = false)
-        composeRule.onNodeWithTag(MovieGridTestTags.EMPTY).assertIsDisplayed()
-        composeRule.onNodeWithText("No favorites yet").assertIsDisplayed()
-        composeRule.onNodeWithContentDescription("More options").assertDoesNotExist()
     }
 
     @Test
