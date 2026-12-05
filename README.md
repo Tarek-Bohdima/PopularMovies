@@ -24,11 +24,11 @@ Every cross-layer dependency is an interface; the concrete is bound in a Hilt mo
 | Concern | Choice |
 |---|---|
 | Language / SDK | Kotlin 2.4 · `minSdk` 26 · `targetSdk` 36 · `compileSdk` 37 |
-| Build | Gradle 9.9 (Kotlin DSL) · version catalog (`gradle/libs.versions.toml`) · AGP 9.5 |
+| Build | Gradle 9.9 (Kotlin DSL) · version catalog (`gradle/libs.versions.toml`) · AGP 9.5 with built-in Kotlin · **KSP** for Hilt + Room (legacy-kapt only for DataBinding) |
 | DI | **Hilt** 2.61 |
 | Async | **Coroutines + Flow / StateFlow** — no RxJava, no LiveData |
 | Networking | Retrofit 3.0 `suspend` + OkHttp 5 + `converter-kotlinx-serialization` |
-| JSON | **kotlinx.serialization** 1.7 (compile-time, no reflection) |
+| JSON | **kotlinx.serialization** 1.13 (compile-time, no reflection) |
 | Local persistence | Room 2.8 — DAO reads return `Flow`, writes are `suspend` |
 | Image loading | **Coil** 3.6, hidden behind a `ui.image.ImageLoader` interface |
 | Connectivity | `NetworkMonitor` interface wrapping `ConnectivityManager.NetworkCallback` as `Flow<Boolean>` |
@@ -71,7 +71,7 @@ The build reads the key from a Gradle property called `myTMDBApiKey` and emits i
 myTMDBApiKey="<your-v3-key-here>"
 ```
 
-The surrounding double-quotes are required — the value is interpolated verbatim into a Java string literal by `buildConfigField`.
+The surrounding double-quotes are required — the value is passed verbatim as a String `BuildConfigField`, whose value must include its own quotes.
 
 Then:
 

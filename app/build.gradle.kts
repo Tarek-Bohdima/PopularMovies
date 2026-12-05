@@ -1,7 +1,7 @@
 plugins {
     alias(libs.plugins.android.application)
-    alias(libs.plugins.kotlin.android)
-    alias(libs.plugins.kotlin.kapt)
+    alias(libs.plugins.ksp)
+    alias(libs.plugins.legacy.kapt)
     alias(libs.plugins.kotlin.parcelize)
     alias(libs.plugins.kotlin.serialization)
     alias(libs.plugins.kover)
@@ -9,9 +9,8 @@ plugins {
 }
 
 // Sourced from ~/.gradle/gradle.properties (local) or ORG_GRADLE_PROJECT_myTMDBApiKey (CI).
-// Surrounding double-quotes are required: the value is interpolated verbatim into a Java
-// string literal by `buildConfigField` below. Will be replaced with the typed BuildConfigField
-// API in a follow-up issue.
+// Surrounding double-quotes are required: a String BuildConfigField's value must carry its own
+// quotes (see the variant API block below).
 val myTMDBApiKey: String by project
 
 android {
@@ -36,10 +35,6 @@ android {
                 "proguard-rules.pro",
             )
         }
-    }
-
-    buildTypes.all {
-        buildConfigField("String", "TMDB_API_KEY", myTMDBApiKey)
     }
 
     compileOptions {
@@ -79,11 +74,11 @@ dependencies {
 
     // Room
     implementation(libs.androidx.room.runtime)
-    kapt(libs.androidx.room.compiler)
+    ksp(libs.androidx.room.compiler)
 
     // Hilt
     implementation(libs.hilt.android)
-    kapt(libs.hilt.android.compiler)
+    ksp(libs.hilt.android.compiler)
 
     // Image loading
     implementation(libs.coil)
@@ -188,16 +183,21 @@ kover {
     }
 }
 
-kotlin {
-    compilerOptions {
-        jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17)
+// AGP 9 variant API (new DSL) — replaces `buildTypes.all { buildConfigField(...) }`.
+androidComponents {
+    onVariants { variant ->
+        variant.buildConfigFields?.put(
+            "TMDB_API_KEY",
+            com.android.build.api.variant.BuildConfigField("String", myTMDBApiKey, "TMDb v3 API key"),
+        )
     }
 }
 
 // Lint analysis of test sources reads kapt's generated stubs (build/tmp/kapt3/stubs/*) without
 // declaring a task dependency on them, so when both run in one invocation lint can parse a stub
 // mid-rewrite and crash ("Error while resolving FirRegularClassImpl"). Order them explicitly.
-// Remove together with kapt in the KSP migration (#35).
+// kapt now only runs DataBinding (legacy-kapt); remove this with DataBinding in the Compose
+// migration.
 tasks.named { it.startsWith("lintAnalyze") }.configureEach {
     mustRunAfter(tasks.named { it.startsWith("kapt") })
 }
