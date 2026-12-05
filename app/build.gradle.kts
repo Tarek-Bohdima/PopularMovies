@@ -60,9 +60,37 @@ dependencies {
 // androidx.baselineprofile records the profile on `nonMinifiedRelease`, a copy of `release` it
 // makes in finalizeDsl. It turns the legacy isMinifyEnabled off but not the optimization {} DSL,
 // so turn that off here (this finalizeDsl runs after the plugin's): a profile recorded on an
-// obfuscated build would name classes that change on every build.
+// obfuscated build would name classes that change on every build. Fail the build if the plugin
+// hasn't created the build type yet, rather than silently recording an obfuscated profile.
 androidComponents {
     finalizeDsl { android ->
-        android.buildTypes.findByName("nonMinifiedRelease")?.optimization?.enable = false
+        val nonMinifiedRelease = checkNotNull(android.buildTypes.findByName("nonMinifiedRelease")) {
+            "androidx.baselineprofile did not create nonMinifiedRelease before this finalizeDsl; " +
+                "the profile would be recorded on an obfuscated build"
+        }
+        nonMinifiedRelease.optimization.enable = false
     }
+}
+
+// Second line of defence: R8-renamed classes in the committed profile (e.g. `HSPLa00;->b()V`)
+// mean it was recorded on an obfuscated build and matches nothing in the next one.
+val checkBaselineProfile by tasks.registering {
+    group = "verification"
+    description = "Fails if the committed baseline profile names obfuscated classes."
+    val profiles = fileTree("src/release/generated/baselineProfiles") { include("*.txt") }
+    inputs.files(profiles)
+    doLast {
+        val obfuscated = Regex("^[HSP]*L[a-z0-9]{1,3};")
+        profiles.forEach { profile ->
+            val hits = profile.readLines().filter(obfuscated::containsMatchIn)
+            check(hits.isEmpty()) {
+                "${profile.name} names ${hits.size} obfuscated classes (e.g. ${hits.first()}): " +
+                    "it was recorded on a minified build. Regenerate it."
+            }
+        }
+    }
+}
+tasks.named("check") { dependsOn(checkBaselineProfile) }
+tasks.matching { it.name == "generateReleaseBaselineProfile" }.configureEach {
+    finalizedBy(checkBaselineProfile)
 }
