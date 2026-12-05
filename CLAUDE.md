@@ -144,7 +144,7 @@ Current direct deps (canonical versions live in `gradle/libs.versions.toml`):
 - **kotlinx.serialization** 1.13.0 (the only JSON library; no Moshi/Gson) (`Json { ignoreUnknownKeys = true; explicitNulls = false }`)
 - **Room** 2.8.5 (DAO returns `Flow<…>`; writes are `suspend`). Room 3 (`androidx.room3`) is KSP-only — see #35 follow-up.
 - **Coil** 3.6.3 (`io.coil-kt.coil3`, + `coil-network-okhttp` because Coil 3 ships no network fetcher; hidden behind `ui.image.ImageLoader`)
-- **Activity** 1.13.0 (for `by viewModels()` reaching Hilt's factory); **Core** 1.19.1. AppCompat is declared 1.2.0 but resolves to **1.7.1** transitively.
+- **Activity** 1.13.0 (for `by viewModels()` reaching Hilt's factory); **Core** 1.19.1; **AppCompat 1.7.1** — pinned explicitly because the edge-to-edge `offsetContentBelowActionBar()` depends on 1.7's content layout (1.2.0 was declared before, and 1.7.1 only arrived transitively via Coil's `appcompat-resources`). Don't let it float.
 - **Timber** 5.0.1 (#34; the old `disable += "LintError"` workaround for Timber 4's lint detector is gone)
 
 Target-stack libraries were bumped to latest stable in #34. **Do not re-add** dependencies removed as unused in #32: `org.jetbrains:annotations`, `lifecycle-common-java8` (deprecated), `coordinatorlayout`, `arch-core:core-testing` (LiveData-only). Add a dependency only when code references it.

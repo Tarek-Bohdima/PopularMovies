@@ -6,7 +6,7 @@ kover = "0.9.11"
 
 # AndroidX
 activity = "1.13.0"
-appcompat = "1.2.0"
+appcompat = "1.7.1"
 core = "1.19.1"
 constraintlayout = "2.0.4"
 recyclerview = "1.1.0"

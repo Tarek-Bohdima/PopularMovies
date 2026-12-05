@@ -198,6 +198,6 @@ kotlin {
 // declaring a task dependency on them, so when both run in one invocation lint can parse a stub
 // mid-rewrite and crash ("Error while resolving FirRegularClassImpl"). Order them explicitly.
 // Remove together with kapt in the KSP migration (#35).
-tasks.matching { it.name.startsWith("lintAnalyze") }.configureEach {
-    mustRunAfter(tasks.matching { it.name.startsWith("kaptGenerateStubs") || it.name.startsWith("kapt") })
+tasks.named { it.startsWith("lintAnalyze") }.configureEach {
+    mustRunAfter(tasks.named { it.startsWith("kapt") })
 }
