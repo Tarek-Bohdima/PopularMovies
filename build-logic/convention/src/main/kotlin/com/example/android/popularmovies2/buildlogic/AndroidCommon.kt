@@ -29,9 +29,13 @@ internal fun Project.configureAndroidCommon(android: CommonExtension) {
     android.testOptions.unitTests.isReturnDefaultValues = true
     // Robolectric (Compose UI tests on the JVM) needs merged resources and the manifest.
     android.testOptions.unitTests.isIncludeAndroidResources = true
+}
 
-    // Every module is measured by Kover. Its `aggregated` variant (debug unit tests only) is what
-    // the root project merges into one report and one gate (`koverVerifyAggregated`).
+/**
+ * Kover for an application or library module. Its `aggregated` variant (debug unit tests only) is
+ * what the root project merges into one report and one gate (`koverVerifyAggregated`).
+ */
+internal fun Project.configureKover() {
     pluginManager.apply(libs.pluginId("kover"))
     extensions.configure<KoverProjectExtension> {
         currentProject {

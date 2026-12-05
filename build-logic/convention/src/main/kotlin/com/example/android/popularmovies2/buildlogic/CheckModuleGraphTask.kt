@@ -38,6 +38,10 @@ abstract class CheckModuleGraphTask : DefaultTask() {
         val isTestConfiguration =
             configuration.startsWith("test") || configuration.startsWith("androidTest")
         return when {
+            // :app consumes the generated profile file (data, not code) from :baselineprofile,
+            // which in turn instruments :app's APK.
+            configuration == BASELINE_PROFILE_CONFIGURATION && to == BASELINE_PROFILE_MODULE -> null
+
             fromLayer == null -> "$from is not assigned to a layer"
 
             toLayer == null -> "$to is not assigned to a layer"
@@ -53,6 +57,11 @@ abstract class CheckModuleGraphTask : DefaultTask() {
         }
     }
 
+    private companion object {
+        const val BASELINE_PROFILE_MODULE = ":baselineprofile"
+        const val BASELINE_PROFILE_CONFIGURATION = "baselineProfile"
+    }
+
     /** Declaration order is the layer order: a module may depend only on earlier layers. */
     private enum class Layer {
         MODEL,
@@ -61,6 +70,9 @@ abstract class CheckModuleGraphTask : DefaultTask() {
         DATA,
         FEATURE,
         APP,
+
+        /** Instrumentation-only modules that drive the app (they ship nothing). */
+        BENCHMARK,
         ;
 
         companion object {
@@ -77,6 +89,8 @@ abstract class CheckModuleGraphTask : DefaultTask() {
                 path.startsWith(":feature:") -> FEATURE
 
                 path == ":app" -> APP
+
+                path == BASELINE_PROFILE_MODULE -> BENCHMARK
 
                 else -> null
             }

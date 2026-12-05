@@ -1,6 +1,7 @@
 import com.android.build.api.dsl.LibraryExtension
 import com.example.android.popularmovies2.buildlogic.TARGET_SDK
 import com.example.android.popularmovies2.buildlogic.configureAndroidCommon
+import com.example.android.popularmovies2.buildlogic.configureKover
 import com.example.android.popularmovies2.buildlogic.library
 import com.example.android.popularmovies2.buildlogic.libs
 import com.example.android.popularmovies2.buildlogic.pluginId
@@ -13,6 +14,7 @@ import org.gradle.kotlin.dsl.dependencies
 class AndroidLibraryConventionPlugin : Plugin<Project> {
     override fun apply(target: Project) = with(target) {
         pluginManager.apply(libs.pluginId("android-library"))
+        configureKover()
         extensions.configure<LibraryExtension> {
             configureAndroidCommon(this)
             testOptions.targetSdk = TARGET_SDK

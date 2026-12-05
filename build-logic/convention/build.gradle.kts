@@ -33,6 +33,10 @@ gradlePlugin {
             id = libs.plugins.popularmovies.android.library.get().pluginId
             implementationClass = "AndroidLibraryConventionPlugin"
         }
+        register("androidTest") {
+            id = libs.plugins.popularmovies.android.test.get().pluginId
+            implementationClass = "AndroidTestConventionPlugin"
+        }
         register("androidCompose") {
             id = libs.plugins.popularmovies.android.compose.get().pluginId
             implementationClass = "AndroidComposeConventionPlugin"
