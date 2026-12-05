@@ -32,7 +32,8 @@ Every cross-layer dependency is an interface; the concrete is bound in a Hilt mo
 | Local persistence | Room 3 (`androidx.room3`) with the framework `AndroidSQLiteDriver` — DAO reads return `Flow`, writes are `suspend`; schema exported to `app/schemas/` |
 | Image loading | **Coil** 3.6, hidden behind a `ui.image.ImageLoader` interface |
 | Connectivity | `NetworkMonitor` interface wrapping `ConnectivityManager.NetworkCallback` as `Flow<Boolean>` |
-| Coverage | **Kover** (≥60% line gate in CI) |
+| Coverage | **Kover** (≥60% line gate via `koverVerify`; run locally — not yet a CI step) |
+| CI | GitHub Actions — wrapper validation, lint, unit tests, debug build on every PR and push to `master` |
 | UI (last legacy lane) | XML layouts + DataBinding/ViewBinding + two Activities — Compose + Navigation-Compose migration pending |
 
 ## Architecture
@@ -86,7 +87,7 @@ For the full list of supported tasks, see [CLAUDE.md §5](./CLAUDE.md#5-common-c
 
 ## Project history
 
-The original 2020 codebase was a Udacity Android Developer Nanodegree _Stage 2: Trailers, Reviews, and Favorites_ submission. It was Java + Dagger 2 + RxJava 3 + LiveData + DataBinding + Glide + Gson on AGP 4.1. Since then the data, DI, JSON, and imaging layers have all been migrated to the Google-recommended target stack listed above; the UI layer (XML + Activities) is the last lane, scheduled for the Compose migration.
+The original 2020 codebase was a Udacity Android Developer Nanodegree _Stage 2: Trailers, Reviews, and Favorites_ submission. It was Java + Dagger 2 + RxJava 3 + LiveData + DataBinding + Glide + Gson on AGP 4.1. Since then the language (Kotlin), build (AGP 9 with built-in Kotlin + KSP), and the data, DI, JSON, persistence (Room 3), and imaging layers have all been migrated to the Google-recommended target stack listed above; the UI layer (XML + Activities) is the last lane, scheduled for the Compose migration.
 
 Per Udacity Honor Code, the original submission files carry a header noting the code is reference-only. Preserve those headers when editing existing files. New files written during the modernization do not require it.
 
