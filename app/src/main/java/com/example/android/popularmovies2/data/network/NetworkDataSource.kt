@@ -19,11 +19,17 @@ class NetworkDataSource @Inject constructor(retrofit: Retrofit) {
     private val apiKey: String = BuildConfig.TMDB_API_KEY
     private val movieApi: MovieApi = retrofit.create(MovieApi::class.java)
 
-    suspend fun popularMovies(): List<Movie> =
-        movieApi.getMoviesByPath(POPULAR, apiKey).results.map { it.toDomain() }
+    suspend fun popularMovies(): List<Movie> = moviesByPath(POPULAR)
 
-    suspend fun topRatedMovies(): List<Movie> =
-        movieApi.getMoviesByPath(TOP_RATED, apiKey).results.map { it.toDomain() }
+    suspend fun topRatedMovies(): List<Movie> = moviesByPath(TOP_RATED)
+
+    // TMDb list endpoints can repeat an entry. Movie ids must be unique downstream (the Compose
+    // grid keys items by movieId and throws on a duplicate key), so drop repeats here, at the
+    // data edge, keeping the first occurrence.
+    private suspend fun moviesByPath(path: String): List<Movie> =
+        movieApi.getMoviesByPath(path, apiKey).results
+            .map { it.toDomain() }
+            .distinctBy(Movie::movieId)
 
     suspend fun reviews(movieId: String): List<Review> =
         movieApi.getReviews(movieId, apiKey).results
