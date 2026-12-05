@@ -65,6 +65,49 @@ class AppNavigationStateTest {
     }
 
     @Test
+    fun relatedMovie_stacksInTheSamePaneAndBackReturnsToTheFirst() {
+        state.select(TopLevelDestination.SEARCH)
+        state.openMovieFromList(sampleMovie(1))
+        state.openRelatedMovie(sampleMovie(2))
+        assertEquals(
+            listOf(
+                MovieDetailRoute(sampleMovie(1), TopLevelDestination.SEARCH),
+                MovieDetailRoute(sampleMovie(2), TopLevelDestination.SEARCH),
+            ),
+            state.backStack.filterIsInstance<MovieDetailRoute>(),
+        )
+        state.back()
+        assertEquals(
+            MovieDetailRoute(sampleMovie(1), TopLevelDestination.SEARCH),
+            state.backStack.last(),
+        )
+    }
+
+    @Test
+    fun relatedMovieFromTheFeed_isFullScreenToo() {
+        state.openMovie(sampleMovie(1))
+        state.openRelatedMovie(sampleMovie(2))
+        assertEquals(MovieDetailRoute(sampleMovie(2), listTab = null), state.backStack.last())
+    }
+
+    @Test
+    fun pickingFromTheGrid_replacesTheWholeTrailOfRelatedMovies() {
+        state.select(TopLevelDestination.LIBRARY)
+        state.openMovieFromList(sampleMovie(1))
+        state.openRelatedMovie(sampleMovie(2))
+        state.openRelatedMovie(sampleMovie(3))
+        state.openMovieFromList(sampleMovie(4))
+        assertEquals(
+            listOf(
+                HomeRoute,
+                LibraryRoute,
+                MovieDetailRoute(sampleMovie(4), TopLevelDestination.LIBRARY),
+            ),
+            state.backStack,
+        )
+    }
+
+    @Test
     fun movieFromTheFeed_isFullScreen() {
         state.openMovie(sampleMovie(1))
         assertEquals(MovieDetailRoute(sampleMovie(1), listTab = null), state.backStack.last())

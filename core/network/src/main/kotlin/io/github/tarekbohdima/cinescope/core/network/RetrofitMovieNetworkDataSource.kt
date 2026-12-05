@@ -2,8 +2,7 @@ package io.github.tarekbohdima.cinescope.core.network
 
 import io.github.tarekbohdima.cinescope.core.model.Genre
 import io.github.tarekbohdima.cinescope.core.model.MovieCategory
-import io.github.tarekbohdima.cinescope.core.model.Review
-import io.github.tarekbohdima.cinescope.core.model.Trailer
+import io.github.tarekbohdima.cinescope.core.model.MovieDetails
 import io.github.tarekbohdima.cinescope.core.network.model.toDomain
 import javax.inject.Inject
 
@@ -22,11 +21,8 @@ internal class RetrofitMovieNetworkDataSource @Inject constructor(private val ap
 
     override suspend fun genres(): List<Genre> = api.getGenres().genres.map { it.toDomain() }
 
-    override suspend fun reviews(movieId: Int): List<Review> =
-        api.getReviews(movieId).results.map { it.toDomain() }
-
-    override suspend fun trailers(movieId: Int): List<Trailer> =
-        api.getTrailers(movieId).results.map { it.toDomain() }
+    override suspend fun details(movieId: Int, region: String): MovieDetails =
+        api.getDetails(movieId).toDomain(region)
 
     override suspend fun imdbId(movieId: Int): String? =
         api.getExternalIds(movieId).imdbId?.takeIf { it.isNotBlank() }

@@ -60,17 +60,25 @@ class AppNavigationState internal constructor(
     fun openMovie(movie: Movie) = navigate(MovieDetailRoute(movie, listTab = null))
 
     /**
-     * Opens a movie from the current tab's grid. Picking another movie replaces the one already
-     * beside the grid instead of stacking details on top of each other.
+     * Opens a movie from the current tab's grid. Picking another movie replaces the movies already
+     * beside the grid (the one opened from it and any related ones stacked on it) instead of
+     * stacking details on top of each other.
      */
     fun openMovieFromList(movie: Movie) {
         val stack = stacks.getValue(current)
-        if ((stack.lastOrNull() as? MovieDetailRoute)?.listTab !=
-            null
-        ) {
+        while ((stack.lastOrNull() as? MovieDetailRoute)?.listTab != null) {
             stack.removeAt(stack.lastIndex)
         }
         navigate(MovieDetailRoute(movie, listTab = current))
+    }
+
+    /**
+     * Opens a movie from the detail screen's related rows. It stacks on the open movie, in the
+     * same pane (beside the grid, or full screen), so back returns to the movie before it.
+     */
+    fun openRelatedMovie(movie: Movie) {
+        val listTab = (stacks.getValue(current).lastOrNull() as? MovieDetailRoute)?.listTab
+        navigate(MovieDetailRoute(movie, listTab))
     }
 
     /** Pops the current tab; at another tab's root, goes back to Home. */

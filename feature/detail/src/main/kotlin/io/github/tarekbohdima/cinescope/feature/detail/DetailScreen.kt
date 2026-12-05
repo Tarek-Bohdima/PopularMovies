@@ -19,6 +19,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
@@ -78,12 +79,18 @@ import io.github.tarekbohdima.cinescope.core.designsystem.component.TmdbImages
 import io.github.tarekbohdima.cinescope.core.designsystem.component.YouTubeImages
 import io.github.tarekbohdima.cinescope.core.designsystem.theme.CineScopeTheme
 import io.github.tarekbohdima.cinescope.core.designsystem.theme.ScoreColors
+import io.github.tarekbohdima.cinescope.core.model.CastMember
+import io.github.tarekbohdima.cinescope.core.model.CrewMember
+import io.github.tarekbohdima.cinescope.core.model.Genre
 import io.github.tarekbohdima.cinescope.core.model.Movie
+import io.github.tarekbohdima.cinescope.core.model.MovieDetails
 import io.github.tarekbohdima.cinescope.core.model.MovieRatings
 import io.github.tarekbohdima.cinescope.core.model.Rating
 import io.github.tarekbohdima.cinescope.core.model.RatingSource
 import io.github.tarekbohdima.cinescope.core.model.Review
 import io.github.tarekbohdima.cinescope.core.model.Trailer
+import io.github.tarekbohdima.cinescope.core.model.WatchProvider
+import io.github.tarekbohdima.cinescope.core.model.WatchProviders
 import io.github.tarekbohdima.cinescope.core.model.tmdbRating
 import timber.log.Timber
 
@@ -100,7 +107,7 @@ private val BackdropHeight = 280.dp
 private val PosterWidth = 112.dp
 private val PosterOverlap = 72.dp
 private val TrailerCardWidth = 240.dp
-private val ScreenPadding = 16.dp
+internal val ScreenPadding = 16.dp
 
 /**
  * Stateful entry point: creates this movie's [DetailViewModel] and renders [DetailScreen].
@@ -110,6 +117,7 @@ private val ScreenPadding = 16.dp
 fun DetailRoute(
     movie: Movie,
     onNavigateUp: () -> Unit,
+    onMovieClick: (Movie) -> Unit,
     modifier: Modifier = Modifier,
     showNavigateUp: Boolean = true,
 ) {
@@ -130,14 +138,16 @@ fun DetailRoute(
             // No browser installed (or the URL is rejected): log instead of crashing.
             runCatching { uriHandler.openUri(url) }.onFailure { Timber.w(it, "Can't open %s", url) }
         },
+        onMovieClick = onMovieClick,
         showNavigateUp = showNavigateUp,
         modifier = modifier,
     )
 }
 
 /**
- * A full-bleed backdrop hero that scrolls with parallax, then actions, ratings, overview,
- * trailers and reviews. The top bar is transparent over the backdrop and fills in, with the
+ * A full-bleed backdrop hero that scrolls with parallax, then actions, ratings, the overview
+ * with genres, crew and money, where to watch, cast, trailers, reviews and related movies
+ * ([onMovieClick] opens one). Sections from the details call appear once it answers. The top bar is transparent over the backdrop and fills in, with the
  * title, once the hero has scrolled away.
  */
 @OptIn(ExperimentalMaterial3Api::class)
@@ -149,6 +159,7 @@ fun DetailScreen(
     onTrailerClick: (Trailer) -> Unit,
     modifier: Modifier = Modifier,
     onOpenUrl: (String) -> Unit = {},
+    onMovieClick: (Movie) -> Unit = {},
     showNavigateUp: Boolean = true,
 ) {
     val listState = rememberLazyListState()
@@ -179,7 +190,9 @@ fun DetailScreen(
             ),
             verticalArrangement = Arrangement.spacedBy(24.dp),
         ) {
-            item(key = "hero", contentType = "hero") { Hero(uiState.movie, listState) }
+            item(key = "hero", contentType = "hero") {
+                Hero(uiState.movie, uiState.details?.runtimeMinutes, listState)
+            }
             item(key = "actions", contentType = "actions") {
                 ActionRow(
                     isFavorite = uiState.isFavorite,
@@ -193,15 +206,54 @@ fun DetailScreen(
                     RatingsSection(uiState.ratings, onOpenUrl)
                 }
             }
-            item(key = "overview", contentType = "overview") { Overview(uiState.movie.overview) }
-            if (uiState.trailers.isNotEmpty()) {
-                item(key = "trailers", contentType = "trailers") {
-                    Trailers(uiState.trailers, onTrailerClick)
-                }
+            item(key = "about", contentType = "about") {
+                About(uiState.movie.overview, uiState.details)
             }
-            if (uiState.reviews.isNotEmpty()) {
-                item(key = "reviews", contentType = "reviews") { Reviews(uiState.reviews) }
-            }
+            detailSections(uiState, onTrailerClick, onOpenUrl, onMovieClick)
+        }
+    }
+}
+
+/** The sections that need the details call, each only when it has something to show. */
+private fun LazyListScope.detailSections(
+    uiState: DetailUiState,
+    onTrailerClick: (Trailer) -> Unit,
+    onOpenUrl: (String) -> Unit,
+    onMovieClick: (Movie) -> Unit,
+) {
+    val details = uiState.details ?: return
+    details.watchProviders?.let { providers ->
+        item(key = "watch", contentType = "watch") { WhereToWatch(providers, onOpenUrl) }
+    }
+    if (details.cast.isNotEmpty()) {
+        item(key = "cast", contentType = "cast") { Cast(details.cast) }
+    }
+    if (details.trailers.isNotEmpty()) {
+        item(key = "trailers", contentType = "trailers") {
+            Trailers(details.trailers, onTrailerClick)
+        }
+    }
+    if (details.reviews.isNotEmpty()) {
+        item(key = "reviews", contentType = "reviews") { Reviews(details.reviews) }
+    }
+    if (details.recommendations.isNotEmpty()) {
+        item(key = "recommendations", contentType = "related") {
+            RelatedMovies(
+                title = stringResource(R.string.recommendations_title),
+                movies = details.recommendations,
+                onMovieClick = onMovieClick,
+                modifier = Modifier.testTag(DetailTestTags.RECOMMENDATIONS),
+            )
+        }
+    }
+    if (details.similar.isNotEmpty()) {
+        item(key = "similar", contentType = "related") {
+            RelatedMovies(
+                title = stringResource(R.string.similar_title),
+                movies = details.similar,
+                onMovieClick = onMovieClick,
+                modifier = Modifier.testTag(DetailTestTags.SIMILAR),
+            )
         }
     }
 }
@@ -241,7 +293,7 @@ private fun DetailTopBar(title: String, showTitle: Boolean, onNavigateUp: (() ->
 
 /** The backdrop (with parallax), fading into the background, with the poster and title on it. */
 @Composable
-private fun Hero(movie: Movie, listState: LazyListState) {
+private fun Hero(movie: Movie, runtimeMinutes: Int?, listState: LazyListState) {
     val background = MaterialTheme.colorScheme.background
     Box(Modifier.fillMaxWidth()) {
         MovieImage(
@@ -289,13 +341,13 @@ private fun Hero(movie: Movie, listState: LazyListState) {
                         .aspectRatio(POSTER_ASPECT_RATIO),
                 )
             }
-            TitleBlock(movie, Modifier.weight(1f))
+            TitleBlock(movie, runtimeMinutes, Modifier.weight(1f))
         }
     }
 }
 
 @Composable
-private fun TitleBlock(movie: Movie, modifier: Modifier = Modifier) {
+private fun TitleBlock(movie: Movie, runtimeMinutes: Int?, modifier: Modifier = Modifier) {
     Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(6.dp)) {
         Text(
             text = movie.originalTitle,
@@ -307,15 +359,30 @@ private fun TitleBlock(movie: Movie, modifier: Modifier = Modifier) {
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            if (movie.releaseDate.isNotBlank()) {
+            val facts = listOfNotNull(
+                movie.releaseDate.takeIf { it.isNotBlank() },
+                runtimeMinutes?.let { runtimeText(it) },
+            )
+            if (facts.isNotEmpty()) {
                 Text(
-                    text = movie.releaseDate,
+                    text = facts.joinToString(" · "),
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.testTag(DetailTestTags.RELEASE_AND_RUNTIME),
                 )
             }
             movie.tmdbRating()?.let { RatingBadge(it.value.substringBefore("/"), it.score) }
         }
+    }
+}
+
+@Composable
+private fun runtimeText(totalMinutes: Int): String {
+    val runtime = runtimeOf(totalMinutes)
+    return if (runtime.hours > 0) {
+        stringResource(R.string.runtime_hours_minutes, runtime.hours, runtime.minutes)
+    } else {
+        stringResource(R.string.runtime_minutes, runtime.minutes)
     }
 }
 
@@ -431,18 +498,6 @@ private val RatingSource.label: Int
         RatingSource.TMDB -> R.string.rating_source_tmdb
     }
 
-@Composable
-private fun Overview(overview: String) {
-    Column {
-        SectionTitle(stringResource(R.string.overview))
-        Text(
-            text = overview,
-            style = MaterialTheme.typography.bodyLarge,
-            modifier = Modifier.padding(horizontal = ScreenPadding, vertical = 8.dp),
-        )
-    }
-}
-
 /** Trailer thumbnails in a row; tapping one plays it. */
 @Composable
 private fun Trailers(trailers: List<Trailer>, onTrailerClick: (Trailer) -> Unit) {
@@ -506,7 +561,7 @@ private fun Reviews(reviews: List<Review>) {
 }
 
 @Composable
-private fun SectionTitle(text: String) {
+internal fun SectionTitle(text: String) {
     Text(
         text = text,
         style = MaterialTheme.typography.titleLarge,
@@ -585,6 +640,16 @@ object DetailTestTags {
     const val PLAY_TRAILER = "play_trailer"
     const val REVIEW_TEXT = "review_text"
     const val ROTTEN_TOMATOES_LINK = "rotten_tomatoes_link"
+    const val RELEASE_AND_RUNTIME = "release_and_runtime"
+    const val TAGLINE = "tagline"
+    const val GENRES = "genres"
+    const val CREW = "crew"
+    const val FACT = "fact"
+    const val WHERE_TO_WATCH = "where_to_watch"
+    const val WATCH_LINK = "watch_link"
+    const val CAST = "cast"
+    const val RECOMMENDATIONS = "recommendations"
+    const val SIMILAR = "similar"
 
     fun ratingCard(source: RatingSource) = "rating_${source.name}"
 }
@@ -604,14 +669,31 @@ private fun DetailScreenPreview() {
                     voteAverage = 7.6,
                     releaseDate = "2026-12-16",
                 ),
-                reviews = listOf(
-                    Review(
-                        author = "Critic",
-                        content = "A long review. ".repeat(20),
-                        commentId = "r1",
+                details = MovieDetails(
+                    movieId = 1,
+                    tagline = "Everything ends here.",
+                    runtimeMinutes = 158,
+                    genres = listOf(Genre(28, "Action"), Genre(878, "Science Fiction")),
+                    budget = 300_000_000,
+                    crew = listOf(
+                        CrewMember(1, "Anthony Russo", "Director"),
+                        CrewMember(2, "Stephen McFeely", "Screenplay"),
                     ),
+                    cast = List(4) { CastMember(it, "Actor $it", "Hero $it") },
+                    watchProviders = WatchProviders(
+                        link = "https://www.themoviedb.org/movie/1/watch",
+                        stream = listOf(WatchProvider(8, "Netflix")),
+                        rent = listOf(WatchProvider(10, "Amazon Video")),
+                    ),
+                    reviews = listOf(
+                        Review(
+                            author = "Critic",
+                            content = "A long review. ".repeat(20),
+                            commentId = "r1",
+                        ),
+                    ),
+                    trailers = listOf(Trailer(trailerId = "t1", key = "k", name = "Final Trailer")),
                 ),
-                trailers = listOf(Trailer(trailerId = "t1", key = "k", name = "Final Trailer")),
                 ratings = MovieRatings(
                     ratings = listOf(
                         Rating(RatingSource.IMDB, "8.1/10", 81),

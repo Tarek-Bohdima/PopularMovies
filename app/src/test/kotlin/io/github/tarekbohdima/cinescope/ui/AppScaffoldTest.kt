@@ -131,6 +131,25 @@ class AppScaffoldTest {
 
     @Test
     @Config(qualifiers = "w1280dp-h800dp")
+    fun tablet_aRelatedMovieReplacesTheOneBesideTheGridUntilBack() {
+        setApp()
+        act {
+            select(TopLevelDestination.SEARCH)
+            openMovieFromList(sampleMovie(1))
+            openRelatedMovie(sampleMovie(2))
+        }
+        shown("search")
+        shown("movie 2")
+        absent("movie 1")
+
+        act { back() }
+        shown("search")
+        shown("movie 1")
+        absent("movie 2")
+    }
+
+    @Test
+    @Config(qualifiers = "w1280dp-h800dp")
     fun tablet_aMovieFromTheFeedIsFullScreen() {
         setApp()
         act { openMovie(sampleMovie(3)) }

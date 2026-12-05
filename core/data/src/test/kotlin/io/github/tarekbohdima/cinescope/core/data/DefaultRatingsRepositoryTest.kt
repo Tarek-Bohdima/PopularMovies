@@ -55,6 +55,16 @@ class DefaultRatingsRepositoryTest {
     }
 
     @Test
+    fun aKnownImdbId_skipsTheLookup() = runTest {
+        whenever(local.cached(1)).thenReturn(null)
+        whenever(ratingsNetwork.ratings("tt9")).thenReturn(MovieRatings(listOf(imdb)))
+
+        assertEquals(MovieRatings(listOf(imdb, tmdb)), repository.ratings(movie, imdbId = "tt9"))
+        verify(movieNetwork, never()).imdbId(any())
+        verify(local).save(1, CachedRatings("tt9", MovieRatings(listOf(imdb)), now))
+    }
+
+    @Test
     fun staleCache_isRefreshedReusingTheCachedImdbId() = runTest {
         whenever(local.cached(1)).thenReturn(cached(listOf(imdb), ageDays = 8))
         whenever(ratingsNetwork.ratings("tt1")).thenReturn(MovieRatings(listOf(metacritic)))

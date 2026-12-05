@@ -9,6 +9,9 @@ interface RatingsRepository {
      * Ratings for [movie], in display order. Always includes TMDb's own score when the movie has
      * one; external scores come from a cache that's refreshed weekly. Never throws for a network
      * failure: it falls back to stale cached ratings, or to TMDb's score alone.
+     *
+     * Pass [imdbId] when it is already known (from [MovieRepository.details]) to save the request
+     * that looks it up.
      */
-    suspend fun ratings(movie: Movie): MovieRatings
+    suspend fun ratings(movie: Movie, imdbId: String? = null): MovieRatings
 }

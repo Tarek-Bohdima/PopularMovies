@@ -7,12 +7,16 @@ import io.github.tarekbohdima.cinescope.core.model.Trailer
 import io.github.tarekbohdima.cinescope.core.network.model.ExternalIdsDto
 import io.github.tarekbohdima.cinescope.core.network.model.GenreDto
 import io.github.tarekbohdima.cinescope.core.network.model.GenresList
+import io.github.tarekbohdima.cinescope.core.network.model.MovieDetailsDto
 import io.github.tarekbohdima.cinescope.core.network.model.MovieDto
 import io.github.tarekbohdima.cinescope.core.network.model.MoviesList
+import io.github.tarekbohdima.cinescope.core.network.model.ProviderDto
+import io.github.tarekbohdima.cinescope.core.network.model.RegionProvidersDto
 import io.github.tarekbohdima.cinescope.core.network.model.ReviewDto
 import io.github.tarekbohdima.cinescope.core.network.model.ReviewsList
 import io.github.tarekbohdima.cinescope.core.network.model.TrailerDto
 import io.github.tarekbohdima.cinescope.core.network.model.TrailerList
+import io.github.tarekbohdima.cinescope.core.network.model.WatchProvidersDto
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Test
@@ -97,24 +101,32 @@ class RetrofitMovieNetworkDataSourceTest {
     }
 
     @Test
-    fun reviews_mapsToDomain() = runTest {
-        whenever(api.getReviews(42)).thenReturn(
-            ReviewsList(listOf(ReviewDto(author = "alice", content = "c", commentId = "r1"))),
+    fun details_asksForEveryAppendedPartAndMapsTheRegion() = runTest {
+        whenever(api.getDetails(42, DETAILS_APPENDS)).thenReturn(
+            MovieDetailsDto(
+                tmdbId = 42,
+                videos = TrailerList(listOf(TrailerDto(trailerId = "t1", key = "k1"))),
+                reviews = ReviewsList(listOf(ReviewDto(author = "alice", commentId = "r1"))),
+                watchProviders = WatchProvidersDto(
+                    mapOf(
+                        "US" to RegionProvidersDto(flatrate = listOf(ProviderDto(8, "Netflix"))),
+                        "DE" to RegionProvidersDto(flatrate = listOf(ProviderDto(30, "WOW"))),
+                    ),
+                ),
+            ),
         )
-        assertEquals(
-            listOf(Review(commentId = "r1", author = "alice", content = "c")),
-            dataSource.reviews(42),
-        )
+        val details = dataSource.details(42, region = "DE")
+        assertEquals(listOf(Trailer(trailerId = "t1", key = "k1")), details.trailers)
+        assertEquals(listOf(Review(commentId = "r1", author = "alice")), details.reviews)
+        assertEquals(listOf("WOW"), details.watchProviders?.stream?.map { it.name })
     }
 
     @Test
-    fun trailers_mapsToDomain() = runTest {
-        whenever(api.getTrailers(42)).thenReturn(
-            TrailerList(listOf(TrailerDto(trailerId = "t1", key = "k1", name = "Trailer"))),
-        )
+    fun details_appendsWatchProvidersButNotExternalIds() {
+        // imdb_id is a top-level field of movie/{id}; external_ids would only repeat it.
         assertEquals(
-            listOf(Trailer(trailerId = "t1", key = "k1", name = "Trailer")),
-            dataSource.trailers(42),
+            listOf("credits", "videos", "reviews", "recommendations", "similar", "watch/providers"),
+            DETAILS_APPENDS.split(","),
         )
     }
 

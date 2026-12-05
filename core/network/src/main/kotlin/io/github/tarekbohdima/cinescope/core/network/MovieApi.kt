@@ -2,9 +2,8 @@ package io.github.tarekbohdima.cinescope.core.network
 
 import io.github.tarekbohdima.cinescope.core.network.model.ExternalIdsDto
 import io.github.tarekbohdima.cinescope.core.network.model.GenresList
+import io.github.tarekbohdima.cinescope.core.network.model.MovieDetailsDto
 import io.github.tarekbohdima.cinescope.core.network.model.MoviesList
-import io.github.tarekbohdima.cinescope.core.network.model.ReviewsList
-import io.github.tarekbohdima.cinescope.core.network.model.TrailerList
 import retrofit2.http.GET
 import retrofit2.http.Path
 import retrofit2.http.Query
@@ -36,12 +35,17 @@ internal interface MovieApi {
     @GET("genre/movie/list")
     suspend fun getGenres(): GenresList
 
-    @GET("movie/{id}/reviews")
-    suspend fun getReviews(@Path("id") movieId: Int): ReviewsList
-
-    @GET("movie/{id}/videos")
-    suspend fun getTrailers(@Path("id") movieId: Int): TrailerList
+    /** The movie with everything the detail screen shows, in one request. */
+    @GET("movie/{id}")
+    suspend fun getDetails(
+        @Path("id") movieId: Int,
+        @Query("append_to_response") append: String = DETAILS_APPENDS,
+    ): MovieDetailsDto
 
     @GET("movie/{id}/external_ids")
     suspend fun getExternalIds(@Path("id") movieId: Int): ExternalIdsDto
 }
+
+/** The sub-requests folded into [MovieApi.getDetails]. */
+internal const val DETAILS_APPENDS =
+    "credits,videos,reviews,recommendations,similar,watch/providers"

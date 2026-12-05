@@ -3,6 +3,7 @@ package io.github.tarekbohdima.cinescope.feature.detail
 import io.github.tarekbohdima.cinescope.core.data.FavoritesRepository
 import io.github.tarekbohdima.cinescope.core.data.MovieRepository
 import io.github.tarekbohdima.cinescope.core.data.RatingsRepository
+import io.github.tarekbohdima.cinescope.core.model.MovieDetails
 import io.github.tarekbohdima.cinescope.core.model.MovieRatings
 import io.github.tarekbohdima.cinescope.core.model.Rating
 import io.github.tarekbohdima.cinescope.core.model.RatingSource
@@ -20,6 +21,7 @@ import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Rule
@@ -40,13 +42,18 @@ class DetailViewModelTest {
     private val seedMovie = sampleMovie(42)
     private val movieId = seedMovie.movieId
     private val isFavorite = MutableStateFlow(false)
+    private val details = MovieDetails(
+        movieId = 42,
+        imdbId = "tt42",
+        reviews = listOf(Review(commentId = "a"), Review(commentId = "b")),
+        trailers = listOf(Trailer(trailerId = "t")),
+    )
 
     @Before
     fun setUp() = runTest {
         whenever(favoritesRepository.isFavorite(movieId)).thenReturn(isFavorite)
-        whenever(movieRepository.reviews(movieId)).thenReturn(emptyList())
-        whenever(movieRepository.trailers(movieId)).thenReturn(emptyList())
-        whenever(ratingsRepository.ratings(seedMovie)).thenReturn(MovieRatings())
+        whenever(movieRepository.details(movieId)).thenReturn(details)
+        whenever(ratingsRepository.ratings(seedMovie, "tt42")).thenReturn(MovieRatings())
     }
 
     private fun newViewModel() =
@@ -57,30 +64,27 @@ class DetailViewModelTest {
     }
 
     @Test
-    fun init_fetchesReviewsAndTrailersForMovieId() = runTest {
+    fun init_fetchesTheDetailsThenRatingsWithTheirImdbId() = runTest {
         newViewModel()
         runCurrent()
-        verify(movieRepository).reviews(movieId)
-        verify(movieRepository).trailers(movieId)
+        verify(movieRepository).details(movieId)
+        verify(ratingsRepository).ratings(seedMovie, "tt42")
     }
 
     @Test
-    fun uiState_carriesMovieReviewsAndTrailers() = runTest(UnconfinedTestDispatcher()) {
-        val reviews = listOf(Review(commentId = "a"), Review(commentId = "b"))
-        val trailers = listOf(Trailer(trailerId = "t"))
-        whenever(movieRepository.reviews(movieId)).thenReturn(reviews)
-        whenever(movieRepository.trailers(movieId)).thenReturn(trailers)
+    fun uiState_carriesTheDetailsTrailersAndReviews() = runTest(UnconfinedTestDispatcher()) {
         val vm = newViewModel()
         collect(vm)
         assertEquals(seedMovie, vm.uiState.value.movie)
-        assertEquals(reviews, vm.uiState.value.reviews)
-        assertEquals(trailers, vm.uiState.value.trailers)
+        assertEquals(details, vm.uiState.value.details)
+        assertEquals(details.reviews, vm.uiState.value.reviews)
+        assertEquals(details.trailers, vm.uiState.value.trailers)
     }
 
     @Test
     fun uiState_carriesRatings() = runTest(UnconfinedTestDispatcher()) {
         val ratings = MovieRatings(listOf(Rating(RatingSource.IMDB, "8.8/10", 88)), "https://rt")
-        whenever(ratingsRepository.ratings(seedMovie)).thenReturn(ratings)
+        whenever(ratingsRepository.ratings(seedMovie, "tt42")).thenReturn(ratings)
         val vm = newViewModel()
         collect(vm)
         assertEquals(ratings, vm.uiState.value.ratings)
@@ -88,8 +92,8 @@ class DetailViewModelTest {
 
     @Test
     fun tmdbScore_showsBeforeTheRatingsLookupFinishes() = runTest(UnconfinedTestDispatcher()) {
-        // The lookup (TMDb external_ids + OMDb) never returns, e.g. on a captive network.
-        whenever(ratingsRepository.ratings(seedMovie)).doSuspendableAnswer { awaitCancellation() }
+        // The lookup (TMDb + OMDb) never returns, e.g. on a captive network.
+        whenever(movieRepository.details(movieId)).doSuspendableAnswer { awaitCancellation() }
         val vm = newViewModel()
         assertEquals(
             listOf(Rating(RatingSource.TMDB, "7.5/10", 75)),
@@ -103,13 +107,16 @@ class DetailViewModelTest {
     }
 
     @Test
-    fun fetchFailure_keepsEmptyLists() = runTest(UnconfinedTestDispatcher()) {
-        whenever(movieRepository.reviews(movieId)).thenThrow(RuntimeException("boom"))
-        whenever(movieRepository.trailers(movieId)).thenThrow(RuntimeException("boom"))
+    fun detailsFailure_leavesThemOutAndStillLooksUpRatings() = runTest(UnconfinedTestDispatcher()) {
+        val ratings = MovieRatings(listOf(Rating(RatingSource.IMDB, "8.8/10", 88)))
+        whenever(movieRepository.details(movieId)).thenThrow(RuntimeException("boom"))
+        whenever(ratingsRepository.ratings(seedMovie, null)).thenReturn(ratings)
         val vm = newViewModel()
         collect(vm)
+        assertNull(vm.uiState.value.details)
         assertEquals(emptyList<Review>(), vm.uiState.value.reviews)
         assertEquals(emptyList<Trailer>(), vm.uiState.value.trailers)
+        assertEquals(ratings, vm.uiState.value.ratings)
     }
 
     @Test

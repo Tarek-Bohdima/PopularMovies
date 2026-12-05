@@ -53,6 +53,12 @@ object TmdbImages {
     /** A wide backdrop for the home hero carousel and the detail header. */
     fun heroBackdropUrl(path: String): String? = url("w780", path)
 
+    /** A cast member's headshot. */
+    fun profileUrl(path: String): String? = url("w185", path)
+
+    /** A streaming service's or store's logo. */
+    fun logoUrl(path: String): String? = url("w92", path)
+
     private fun url(size: String, path: String): String? =
         path.takeIf { it.isNotBlank() }?.let { "$BASE_URL/$size/${it.removePrefix("/")}" }
 }
