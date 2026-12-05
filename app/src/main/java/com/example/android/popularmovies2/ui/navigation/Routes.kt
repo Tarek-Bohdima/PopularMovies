@@ -1,7 +1,7 @@
 package com.example.android.popularmovies2.ui.navigation
 
 import android.os.Parcelable
-import com.example.android.popularmovies2.data.model.Movie
+import com.example.android.popularmovies2.core.model.Movie
 import kotlinx.parcelize.Parcelize
 
 /**

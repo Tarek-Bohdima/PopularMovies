@@ -29,52 +29,49 @@ A small Android app that browses popular and top-rated movies from [The Movie DB
 
 ## Tech stack
 
-Every cross-layer dependency is an interface; the concrete is bound in a Hilt module. ViewModels mock against the interface. See [CLAUDE.md](./CLAUDE.md) for the full decision set and conventions (including the Law-of-Demeter rule and the identity-vs-equality rule that informed the data-model split).
+The app is split into layered Gradle modules. Every cross-layer dependency is a public interface whose implementation is `internal` to its module and bound by Hilt, so callers can't reach an implementation, and a CI check keeps module dependencies pointing down the layers, so cycles can't form. See [CLAUDE.md](./CLAUDE.md) for the full decision set and conventions (code-to-interface, SOLID, the design patterns in use, the Law-of-Demeter rule and the identity-vs-equality rule).
 
 | Concern | Choice |
 |---|---|
 | Language / SDK | Kotlin 2.4 · `minSdk` 26 · `targetSdk` 36 · `compileSdk` 37.1 |
-| Build | Gradle 9.9 (Kotlin DSL) · version catalog (`gradle/libs.versions.toml`) · AGP 9.5 with built-in Kotlin · **KSP** for Hilt + Room (no kapt) |
+| Build | Gradle 9.9 (Kotlin DSL) · version catalog (`gradle/libs.versions.toml`) · **convention plugins** in `build-logic/` · type-safe project accessors · AGP 9.5 with built-in Kotlin · **KSP** for Hilt + Room (no kapt) |
+| Modules | `:app` · `:feature:movies` · `:feature:detail` · `:core:data` · `:core:network` · `:core:database` · `:core:designsystem` · `:core:model` · `:core:testing` — acyclic, checked by `checkModuleGraph` |
 | UI | **Jetpack Compose** (Material 3, Compose BOM) · single Activity · stateless screen composables with previews |
 | Navigation | **Navigation 3** — `NavDisplay` over a saveable back stack; per-entry ViewModels; arguments via Hilt assisted injection |
-| Architecture | MVVM + UDF — one immutable `UiState` `StateFlow` per ViewModel, collected with `collectAsStateWithLifecycle()` |
+| Architecture | MVVM + UDF — one immutable `UiState` `StateFlow` per ViewModel, collected with `collectAsStateWithLifecycle()`; repositories and data sources behind interfaces (SOLID) |
 | DI | **Hilt** 2.61 |
 | Async | **Coroutines + Flow / StateFlow** — no RxJava, no LiveData |
-| Networking | Retrofit 3.0 `suspend` + OkHttp 5 + `converter-kotlinx-serialization` |
+| Networking | Retrofit 3.0 `suspend` + OkHttp 5 (API key added by an interceptor) + `converter-kotlinx-serialization` |
 | JSON | **kotlinx.serialization** 1.13 (compile-time, no reflection) |
-| Local persistence | Room 3 (`androidx.room3`) with the framework `AndroidSQLiteDriver` — DAO reads return `Flow`, writes are `suspend`; schema exported to `app/schemas/` |
+| Local persistence | Room 3 (`androidx.room3`) with the framework `AndroidSQLiteDriver` — DAO reads return `Flow`, writes are `suspend`; schema exported to `core/database/schemas/` |
 | Image loading | **Coil** 3.6 `AsyncImage`, wrapped in a single `MovieImage` composable |
 | Connectivity | `NetworkMonitor` interface wrapping `ConnectivityManager.NetworkCallback` as `Flow<Boolean>` |
 | Testing | JUnit 4 + mockito-kotlin + coroutines-test for ViewModels; Compose UI tests on **Robolectric** (JVM, in CI) |
-| Coverage | **Kover** — ≥60% line gate (`koverVerify`) enforced in CI |
+| Coverage | **Kover** — merged across modules, ≥60% line gate (`koverVerifyAggregated`) enforced in CI |
 | Code quality | **Spotless** + ktlint (`android_studio` style, Compose rules) · **Detekt** (empty baseline) |
-| CI | GitHub Actions — format, Detekt, lint, unit tests, coverage gate, debug build on every PR and push to `master` |
+| CI | GitHub Actions — format, module graph, Detekt, lint, unit tests, coverage gate, debug build on every PR and push to `master` |
 
 ## Architecture
 
 ```
-MainActivity (single @AndroidEntryPoint ComponentActivity)
-        │
-        ▼
-PopularMoviesApp ── Navigation 3 NavDisplay
-        ├─► MovieListRoute ─► MovieListScreen  (stateless composable)
-        └─► DetailRoute    ─► DetailScreen     (stateless composable)
-        │
-        ▼  (hiltViewModel(); uiState: StateFlow<UiState>)
-@HiltViewModel MainViewModel / DetailViewModel
-        │
-        ▼  (constructor injection)
-MovieRepository  (interface)
-        │
-        ▼
-MovieRepositoryImpl
-        ├─► NetworkDataSource ──► Retrofit suspend  ──► TMDb API
-        │                          (MovieDto → Movie at the data-source edge)
-        └─► LocalDataSource  ──► Room Flow / suspend ──► favorite_movies.db
-                                   (MovieEntity → Movie at the data-source edge)
+:app                 MainActivity → PopularMoviesApp (Navigation 3 NavDisplay)
+  │
+  ├─► :feature:movies    MovieListRoute → MovieListScreen ← MovieListViewModel
+  └─► :feature:detail    DetailRoute    → DetailScreen    ← DetailViewModel
+          │
+          ├─► :core:designsystem   theme · MovieImage (the only Coil call site)
+          └─► :core:data           MovieRepository · FavoritesRepository · NetworkMonitor  (interfaces)
+                  │ implementation detail, invisible to features
+                  ├─► :core:network    MovieNetworkDataSource ← Retrofit + OkHttp → TMDb API
+                  │                    (MovieDto → Movie at the edge)
+                  └─► :core:database   FavoritesLocalDataSource ← Room 3 → favorite_movies.db
+                                       (MovieEntity ↔ Movie at the edge)
+                          all ──► :core:model   Movie · Review · Trailer · MovieCategory
 ```
 
-`Movie` is a `@Parcelize` domain type with no Room or kotlinx.serialization annotations on it; `MovieEntity` and `MovieDto` are package-internal concerns mapped via `data/Mappers.kt`. The repository public surface speaks domain types only.
+Dependencies only point down: features never depend on each other (the app wires them with navigation callbacks), and core modules never depend on features. Implementations are `internal`; Hilt binds them to the public interfaces.
+
+`Movie` is a `@Parcelize` domain type with no Room or kotlinx.serialization annotations on it; `MovieEntity` and `MovieDto` are `internal` to `:core:database` and `:core:network`, mapped at each module's edge. The repository public surface speaks domain types only.
 
 ## Build
 
@@ -98,8 +95,9 @@ Then:
 ```bash
 ./gradlew installDebug          # build + push to a connected device/emulator
 ./gradlew test                  # JVM unit tests
-./gradlew koverHtmlReport       # coverage HTML at app/build/reports/kover/html/
-./gradlew koverVerify           # fail if line coverage < 60%
+./gradlew koverHtmlReportAggregated  # merged coverage HTML at build/reports/kover/htmlAggregated/
+./gradlew koverVerifyAggregated      # fail if merged line coverage < 60%
+./gradlew checkModuleGraph           # fail on a same-layer or upward module dependency
 ./gradlew spotlessApply         # auto-format Kotlin + build scripts
 ./gradlew detekt                # static analysis
 ```

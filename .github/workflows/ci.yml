@@ -35,7 +35,7 @@ jobs:
         uses: gradle/actions/wrapper-validation@v6
 
       - name: Export TMDb key as Gradle property
-        # app/build.gradle.kts passes myTMDBApiKey verbatim as a String BuildConfigField
+        # core/network/build.gradle.kts passes myTMDBApiKey verbatim as a String BuildConfigField
         # (AGP variant API), whose value must include its own
         # surrounding quotes. Re-export the raw secret with quotes added here.
         env:
@@ -50,6 +50,9 @@ jobs:
       - name: Format (Spotless / ktlint)
         run: ./gradlew spotlessCheck --stacktrace
 
+      - name: Module graph (layering, no cycles)
+        run: ./gradlew checkModuleGraph --stacktrace
+
       - name: Static analysis (Detekt)
         run: ./gradlew detekt --stacktrace
 
@@ -60,7 +63,7 @@ jobs:
         run: ./gradlew testDebugUnitTest --stacktrace
 
       - name: Coverage gate (Kover, >= 60% line)
-        run: ./gradlew koverVerify --stacktrace
+        run: ./gradlew koverVerifyAggregated --stacktrace
 
       - name: Assemble debug
         run: ./gradlew assembleDebug --stacktrace
@@ -71,8 +74,8 @@ jobs:
         with:
           name: reports-${{ github.run_id }}
           path: |
-            app/build/reports/
-            build/reports/detekt/
-            app/build/outputs/lint-results-*.html
+            build/reports/
+            **/build/reports/
+            **/build/outputs/lint-results-*.html
           retention-days: 7
           if-no-files-found: ignore

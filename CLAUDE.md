@@ -12,7 +12,7 @@ Android app — Udacity Android Developer Nanodegree "Popular Movies" Stage 2 su
 
 **Copyright: all rights reserved (#49).** The root `LICENSE` grants **no** license: nobody may use, copy, modify, run or redistribute the code without the author's written permission. Never add an open-source license file, SPDX identifier or permissive header, and never describe the project as open source. New files need no per-file header; `LICENSE` covers the whole repo.
 
-**Stack state.** Every layer is on the §2 target stack: Jetpack Compose + Navigation 3 UI (#46), Kotlin + Coroutines/Flow + Hilt + Room 3 + Coil + kotlinx.serialization, on AGP 9 with built-in Kotlin + KSP and a Gradle Kotlin DSL version catalog. Remaining work is tooling and polish (see §7 "Still to do").
+**Stack state.** Every layer is on the §2 target stack: Jetpack Compose + Navigation 3 UI (#46), Kotlin + Coroutines/Flow + Hilt + Room 3 + Coil + kotlinx.serialization, on AGP 9 with built-in Kotlin + KSP and a Gradle Kotlin DSL version catalog, split into layered Gradle modules wired by `build-logic/` convention plugins (#51). Remaining work is tooling and polish (see §7 "Still to do").
 
 ---
 
@@ -22,15 +22,16 @@ Android app — Udacity Android Developer Nanodegree "Popular Movies" Stage 2 su
 |---|---|---|
 | Language | **Kotlin (idiomatic)** | Done — pre-modernization (Java already converted). |
 | UI | **Jetpack Compose** (Material 3) | Done — #46. Single `ComponentActivity`; no layouts, DataBinding or ViewBinding. |
-| Architecture | **MVVM + UDF** (immutable `UiState` data class, `StateFlow` from `ViewModel`, state hoisted into Composables) | Done — #46: `MainUiState` / `DetailUiState`, one `uiState: StateFlow` per ViewModel, stateless screen composables. |
+| Architecture | **MVVM + UDF** (immutable `UiState` data class, `StateFlow` from `ViewModel`, state hoisted into Composables) | Done — #46: `MovieListUiState` / `DetailUiState`, one `uiState: StateFlow` per ViewModel, stateless screen composables. |
 | Async | **Coroutines + Flow / StateFlow** — no `Single`/`Observable`, no `LiveData` | Done — #20. |
 | DI | **Hilt** | Done — #21. |
 | Annotation processing | **KSP** | Done — #35 (Hilt + Room on KSP); #46 removed DataBinding and with it the last kapt (`legacy-kapt`). No kapt anywhere. |
-| Build | **Gradle Kotlin DSL** + **`gradle/libs.versions.toml`** version catalog + convention plugins in `build-logic/` | Partial — Gradle Kotlin DSL ✓, version catalog ✓; convention plugins / `build-logic/` still pending. |
-| Coverage | **Kover** | Done — ≥60% line gate (`koverVerify`), enforced in CI since #44. |
+| Build | **Gradle Kotlin DSL** + **`gradle/libs.versions.toml`** version catalog + convention plugins in `build-logic/` | Done — #51. `build-logic/convention` (included build): `popularmovies.android.application` / `.library` / `.compose` / `.feature` / `.room`, `popularmovies.hilt`, `popularmovies.module.graph`. Modules use type-safe project accessors (`projects.core.data`). |
+| Modularization | Layered modules, implementations `internal` behind public interfaces, acyclic graph enforced in CI | Done — #51. See §2 "Architecture rules" and §7. |
+| Coverage | **Kover** | Done — ≥60% line gate, enforced in CI since #44; merged across all modules since #51 (`koverVerifyAggregated`). |
 | Format | **Spotless** (with ktlint) | Done — #44. ktlint 1.8 `android_studio` style + Compose ktlint rules, configured in the root `build.gradle.kts` (Spotless doesn't read `.editorconfig` for ktlint, so the settings are passed via `editorConfigOverride` and mirrored in `.editorconfig` for the IDE). Trailing commas are kept. Run `spotlessApply` before committing. |
 | Static analysis | **Detekt** | Done — #44. Detekt 1.23.8 on top of the default config + `config/detekt/detekt.yml` (Compose-aware: `@Composable` naming, parameter counts, per-file function counts; `@Preview` sample data exempt from MagicNumber). `config/detekt/baseline.xml` is **empty** since #46 deleted the XML-era UI classes — keep it that way: fix the finding or justify a `@Suppress`, never re-baseline. |
-| Image loading | **Coil** 3 `AsyncImage`, behind one `MovieImage` composable | Done — #23, #46. |
+| Image loading | **Coil** 3 `AsyncImage`, behind one `MovieImage` composable in `:core:designsystem` | Done — #23, #46, #51. |
 | Navigation | **Navigation 3** (stable 1.2; android/skills `navigation-3`) | Done — #46. `NavDisplay` + saveable back stack of `Parcelable` route keys; per-entry ViewModels. |
 | Local persistence (structured) | **Room 3** (`androidx.room3`) — exposes Flows, not LiveData | Done — #20 (Flow), #39 (Room 3). |
 | Local persistence (key/value) | **DataStore** (Preferences DataStore for simple key/value, Proto DataStore for typed). **Forbidden: `SharedPreferences`, `PreferenceManager`, `getDefaultSharedPreferences`, anything in `androidx.preference:*`.** | N/A — no key/value usage in the app yet. Rule stays in force for any future settings screen. |
@@ -43,17 +44,23 @@ Android app — Udacity Android Developer Nanodegree "Popular Movies" Stage 2 su
 
 ### XML policy
 
-**Refrain from XML unless necessary.** Required XML survivors: `AndroidManifest.xml`, resource files Android can't read otherwise (`mipmap-*`, `drawable/*` vectors/PNGs, `xml/backup_descriptor`, `values/strings.xml` for translations, `values/font_certs.xml` for the downloadable-font provider). UI is Compose; theming is `ui/theme/` (`Theme.kt`, `Color.kt`, `Type.kt`). The only theme XML is `values/themes.xml` → `Theme.PopularMovies` (platform `Theme.Material.NoActionBar` + a dark `windowBackground`), which the window needs before Compose draws — don't add UI styling to it.
+**Refrain from XML unless necessary.** Required XML survivors: `AndroidManifest.xml`, resource files Android can't read otherwise (`mipmap-*`, `drawable/*` vectors/PNGs, `xml/backup_descriptor`, `values/strings.xml` for translations, `values/font_certs.xml` for the downloadable-font provider). UI is Compose; theming is `:core:designsystem` `theme/` (`Theme.kt`, `Color.kt`, `Type.kt`). Each module owns its strings and drawables (`<module>/src/main/res`). The only theme XML is `:app`'s `values/themes.xml` → `Theme.PopularMovies` (platform `Theme.Material.NoActionBar` + a dark `windowBackground`), which the window needs before Compose draws — don't add UI styling to it.
 
-### Code-to-abstraction principle
+### Architecture rules (standing user instructions, #51)
 
-Every cross-layer dependency is an **interface**, with the concrete implementation injected via Hilt. ViewModels depend on `MovieRepository` (interface), not `MovieRepositoryImpl`. Repositories depend on `RemoteDataSource` / `LocalDataSource` interfaces. Test doubles replace implementations without mocking frameworks where possible.
+1. **Code to the interface, never the implementation.** Every cross-layer collaborator is a public `interface`; its implementation is **`internal`** to its module and bound with Hilt `@Binds` in an `internal` module. Callers *can't* reference an implementation: the compiler stops them. Current pairs: `MovieNetworkDataSource` ← `RetrofitMovieNetworkDataSource` (`:core:network`), `FavoritesLocalDataSource` ← `RoomFavoritesLocalDataSource` (`:core:database`), `MovieRepository` ← `DefaultMovieRepository`, `FavoritesRepository` ← `DefaultFavoritesRepository`, `NetworkMonitor` ← `ConnectivityManagerNetworkMonitor` (`:core:data`), `TrailerLauncher` ← `IntentTrailerLauncher` (`:feature:detail`). New collaborators follow the same shape.
+2. **No circular dependencies — dependencies point down the layers only:** `:app` → `:feature:*` → `:core:data` → `:core:network` / `:core:database` / `:core:designsystem` → `:core:model` (`:core:testing` is test-only). Features never depend on other features (the app wires them with navigation callbacks), and `:core:*` never depends on a feature or the app. Gradle rejects project cycles, and **`./gradlew checkModuleGraph`** (CI) fails on any same-layer or upward edge. A new module must be added to `CheckModuleGraphTask.Layer`.
+3. **SOLID where it pays:** single responsibility (catalog vs favorites repositories; API key in `ApiKeyInterceptor`, not on every call; DTO/entity/domain types separate), open/closed (`MovieCategory` + `SortOrder.category`: a new TMDb list is new enum entries, no new branches), Liskov (fakes/mocks substitute any interface), interface segregation (ViewModels get exactly the repository they need), dependency inversion (features see only `:core:data` interfaces; `:core:network`/`:core:database` are `implementation` details of `:core:data`).
+4. **Design patterns, named in KDoc where used:** Repository + Facade (`Default*Repository`), Adapter (`ConnectivityManagerNetworkMonitor`: callbacks → `Flow`), Mapper (`MovieMappers.kt`, `MovieEntityMappers.kt`), Decorator/Chain of Responsibility (`ApiKeyInterceptor` in OkHttp's chain; `IntentTrailerLauncher` tries app → browser), Factory (Hilt `@AssistedFactory` for `DetailViewModel`), Observer (`Flow`/`StateFlow`), Strategy (`TrailerLauncher` swapped in tests/previews). Don't add a pattern where a plain function does the job.
+5. **Law of Demeter:** no `a.b.c()` chains through objects a unit doesn't own; inject what it needs directly (e.g. `MovieApi` is provided by Hilt, not built from `Retrofit` inside the data source).
+
+Test doubles replace implementations through the interfaces (mockito-kotlin mocks of the interfaces in JVM tests; no Hilt test components).
 
 ---
 
 ## 3. Required setup: TMDb API key
 
-The build pulls `myTMDBApiKey` from Gradle properties and emits it as `BuildConfig.TMDB_API_KEY` (`app/build.gradle.kts`, AGP variant API: `androidComponents.onVariants { variant.buildConfigFields?.put(...) }`). Without it, Gradle throws `InvalidUserDataException` at configuration time. Set it once in `~/.gradle/gradle.properties` (NOT the repo's `gradle.properties`):
+The build pulls `myTMDBApiKey` from Gradle properties and emits it as `BuildConfig.TMDB_API_KEY` of `:core:network` (`core/network/build.gradle.kts`, AGP variant API: `androidComponents.onVariants { variant.buildConfigFields?.put(...) }`). Without it, Gradle throws `InvalidUserDataException` at configuration time. `ApiKeyInterceptor` adds it to every TMDb request as `api_key`. Set it once in `~/.gradle/gradle.properties` (NOT the repo's `gradle.properties`):
 
 ```
 myTMDBApiKey="<YOUR_TMDB_V3_KEY>"
@@ -97,43 +104,45 @@ When an issue's work is done, **before opening the PR**, re-read `CLAUDE.md` and
 ```bash
 ./gradlew assembleDebug                # build debug APK
 ./gradlew installDebug                 # build + install on connected device/emulator
-./gradlew test                         # JVM unit tests (app/src/test)
-./gradlew :app:testDebugUnitTest --tests "com.example.android.popularmovies2.data.MovieRepositoryImplTest.fetchPopularMovies_delegatesToNetwork"   # single test
+./gradlew testDebugUnitTest            # JVM unit tests, every module
+./gradlew :core:data:testDebugUnitTest --tests "com.example.android.popularmovies2.core.data.DefaultMovieRepositoryTest.reviews_delegatesToNetwork"   # single test
 ./gradlew connectedAndroidTest         # instrumented tests (needs device/emulator)
 ./gradlew lint                         # Android Lint
-./gradlew koverHtmlReport              # coverage HTML at app/build/reports/kover/html/
-./gradlew koverVerify                  # fail build if coverage < threshold (60% line)
+./gradlew checkModuleGraph             # fail on a same-layer / upward module dependency
+./gradlew koverHtmlReportAggregated    # merged coverage HTML at build/reports/kover/htmlAggregated/
+./gradlew koverVerifyAggregated        # fail build if merged line coverage < 60%
 ./gradlew clean
-./gradlew detekt                       # static analysis (baseline: config/detekt/baseline.xml)
+./gradlew detekt                       # static analysis, all modules + build-logic (baseline: empty)
 ./gradlew spotlessCheck                # format check
 ./gradlew spotlessApply                # auto-fix formatting
 ```
 
 ### Coverage rules
 
-- Kover plugin is applied in `app/build.gradle.kts` with a `koverVerify` rule pinning min line coverage to **60%**.
-- Excluded from coverage: generated code (Hilt incl. assisted-injection `*_Factory_Impl`, Room `*_Impl`, R, BuildConfig), `@Preview` functions (`annotatedBy`), `MoviesApp`, `MainActivity`, `ui.PopularMoviesAppKt` (NavDisplay host wiring Hilt), `ui.detail.YouTubeKt` (Intent launch), the `ui.navigation` and `di.module` packages, and DTOs/entities in `data.model.*`.
-- ViewModels take their dependencies via constructor injection (`MovieRepository`, `NetworkMonitor` — interfaces) so they're JVM-unit-testable with mockito-kotlin mocks — no Hilt test components. `MainViewModel` also takes a `SavedStateHandle` (construct `SavedStateHandle()` / `SavedStateHandle(mapOf("sortOrder" to SortOrder.FAVORITES))` in tests); `DetailViewModel` takes the `Movie` directly (`DetailViewModel(movie, repository)`). `uiState` is `WhileSubscribed`, so tests keep a collector in `backgroundScope`.
-- **Screens are tested through their stateless composables** (`MovieListScreen`, `DetailScreen`) with `createComposeRule()` on **Robolectric** in `app/src/test` (JVM, runs in CI, counts toward Kover). Use `@Config(application = Application::class)` to skip Hilt's app class. Off-screen `LazyColumn` items aren't composed — `performScrollToNode(...)` before asserting.
+- Every module applies Kover through the convention plugins, with an `aggregated` variant (debug unit tests only). The root `build.gradle.kts` merges them and holds the exclusions and the **60%** line rule: `koverVerifyAggregated` / `koverHtmlReportAggregated`. (Plain `koverVerify` would also run release unit tests; don't use it.)
+- Excluded from coverage (root `build.gradle.kts`): generated code (Hilt incl. assisted-injection `*_Factory_Impl`, Room `*_Impl`, R, BuildConfig), `@Preview` functions (`annotatedBy`), `MoviesApp`, `MainActivity`, `ui.PopularMoviesAppKt` (NavDisplay host), `IntentTrailerLauncher` (Intent launch), the `ui.navigation`, `core.*.di`, `core.model` and `core.testing` packages, the wire DTOs (`core.network.model.*Dto` / `*List`; the mappers stay measured), `MovieApi`, `MovieDao`, `MovieEntity` and `AppDatabase`.
+- ViewModels take interfaces through the constructor, so they're JVM-unit-testable with mockito-kotlin mocks — no Hilt test components: `MovieListViewModel(movieRepository, favoritesRepository, networkMonitor, savedStateHandle)` (construct `SavedStateHandle()` / `SavedStateHandle(mapOf("sortOrder" to SortOrder.FAVORITES))`), `DetailViewModel(movie, movieRepository, favoritesRepository)`. `uiState` is `WhileSubscribed`, so tests keep a collector in `backgroundScope`.
+- **Screens are tested through their stateless composables** (`MovieListScreen`, `DetailScreen`) with `createComposeRule()` on **Robolectric** in each feature's `src/test` (JVM, runs in CI, counts toward Kover). Use `@Config(application = Application::class)` to skip Hilt's app class. Off-screen `LazyColumn` items aren't composed — `performScrollToNode(...)` before asserting.
+- Shared test code lives in **`:core:testing`** (`MainDispatcherRule`, `sampleMovie(id)`), added with `testImplementation(projects.core.testing)` (features get it from the feature convention plugin).
 
 ---
 
 ## 6. Current SDK / toolchain
 
-- `compileSdk` **37.1** (`compileSdk { version = release(37) { minorApiLevel = 1 } }`), `targetSdk` **36**, `minSdk` 26. 37 was required by core 1.19 / Coil 3.6 / OkHttp 5.5 AAR metadata (#34); Compose 1.13 requires the 37.1 minor SDK (#46). It only widens the compile-time API surface. `targetSdk` (runtime behavior, verified for edge-to-edge in #33) stays 36 until we test 37 behavior changes.
-- **Java 17** source/target set **only** by `compileOptions` (`sourceCompatibility`/`targetCompatibility` = 17). Under built-in Kotlin (#35), `jvmTarget` derives from `targetCompatibility` — **don't add** a `kotlin { compilerOptions { jvmTarget } }` block or the old `android { kotlinOptions { } }` block. Matches Now in Android. D8 desugars to DEX for `minSdk 26` regardless, so this costs nothing at runtime; it prevents "cannot inline bytecode built with JVM target 17" errors from newer libraries. Don't go above 17 — no benefit on Android, and Java library APIs beyond the device's API level aren't available anyway.
+- `compileSdk` **37.1** (`compileSdk { version = release(37) { minorApiLevel = 1 } }`), `targetSdk` **36**, `minSdk` 26 — set once for every module in `build-logic/convention/.../AndroidCommon.kt` (`TARGET_SDK`, `MIN_SDK`); modules don't repeat them. 37 was required by core 1.19 / Coil 3.6 / OkHttp 5.5 AAR metadata (#34); Compose 1.13 requires the 37.1 minor SDK (#46). It only widens the compile-time API surface. `targetSdk` (runtime behavior, verified for edge-to-edge in #33) stays 36 until we test 37 behavior changes.
+- **Java 17** source/target set **only** by `compileOptions` (in `AndroidCommon.kt`) (`sourceCompatibility`/`targetCompatibility` = 17). Under built-in Kotlin (#35), `jvmTarget` derives from `targetCompatibility` — **don't add** a `kotlin { compilerOptions { jvmTarget } }` block or the old `android { kotlinOptions { } }` block. Matches Now in Android. D8 desugars to DEX for `minSdk 26` regardless, so this costs nothing at runtime; it prevents "cannot inline bytecode built with JVM target 17" errors from newer libraries. Don't go above 17 — no benefit on Android, and Java library APIs beyond the device's API level aren't available anyway.
 - AGP 9.5.3, Gradle 9.9.3, Kotlin 2.4.21 (#34). **Built-in Kotlin** (#35): no `org.jetbrains.kotlin.android` plugin; AGP aligns KGP to the Kotlin version of the `parcelize`/`serialization` plugins declared in the root build. `jvmTarget` is not set — built-in Kotlin derives it from `compileOptions.targetCompatibility` (17).
 - **Kotlin 2.5 is blocked by Hilt**: `hiltJavaCompile` bundles `kotlin-metadata-jvm` ≤ 2.4 ("Provided Metadata instance has version 2.5.0, while maximum supported version is 2.4.0"), and Hilt 2.61 is the latest. Retry on the next Hilt release. (Room was the first blocker under kapt; KSP removed that.)
 - **KSP** 2.3.15 for Hilt + Room (`ksp(...)`). There is **no kapt** of any kind since #46 (the lint↔kapt-stub ordering workaround went with it). Never re-add `org.jetbrains.kotlin.kapt` / `com.android.legacy-kapt`.
 - **Compose compiler**: `org.jetbrains.kotlin.plugin.compose` (version = Kotlin), `buildFeatures.compose = true`. Compose libraries come from the **Compose BOM** (`androidx-compose-bom`); declare Compose artifacts without versions.
 - Repos: `google()` + `mavenCentral()` (jcenter removed)
 - Daemon JVM pinned to **JDK 21** (Amazon Corretto, generated by `./gradlew updateDaemonJvm --jvm-version=21`) via `gradle/gradle-daemon-jvm.properties`; CI's `setup-java` also uses 21. The daemon JDK is independent of the bytecode target (Java 17 above). AGP 9 requires ≥ 17; `org.gradle.toolchains.foojay-resolver-convention` 0.10.0 enabled in `settings.gradle.kts`
-- `buildFeatures`: `buildConfig` + `compose` only (DataBinding/ViewBinding removed in #46)
+- `buildFeatures`: `compose` via `popularmovies.android.compose`; `buildConfig` only in `:app` and `:core:network` (DataBinding/ViewBinding removed in #46)
 - Multidex dropped — `minSdk = 26` makes the 64K dex limit a non-issue
 - ProGuard/R8 disabled in release (`isMinifyEnabled = false`)
 - `gradle.properties` holds **no AGP compatibility flags** (#35 removed `builtInKotlin`, `newDsl`, `uniquePackageNames`, `enableAppCompileTimeRClass`, `nonTransitiveRClass`, `nonFinalResIds`, `defaults.buildfeatures.resvalues`, `sdk.defaultTargetSdkToCompileSdkIfUnset`, `usesSdkInManifest.disallowed`, `dependency.useConstraints`, `r8.strictFullModeForKeepRules`, `r8.optimizedResourceShrinking`). Don't re-add them; fix the code instead.
 - **Jetifier is off**, and since #46 deleted `expandableTextView` no dependency needs it.
-- Root `build.gradle.kts` declares **every** plugin from the catalog `apply false`; modules apply them by alias. No custom `clean` task — Gradle's built-in one is used.
+- **Convention plugins** (`build-logic/convention`, an included build in `settings.gradle.kts` `pluginManagement`) hold all shared module configuration; a module's build file declares only its namespace, its own plugins (`parcelize`, `serialization`) and its dependencies. The convention code compiles against AGP and Kover types (`compileOnly`); the plugins themselves come from the root `build.gradle.kts`, which declares **every** catalog plugin `apply false` and applies Kover, Spotless, Detekt and `popularmovies.module.graph`. Root project name is `PopularMovies` (type-safe project accessors reject spaces). No custom `clean` task — Gradle's built-in one is used.
 - **No `.java` sources remain** (the last one, `ExampleInstrumentedTest`, was converted in #32). New code is Kotlin only.
 
 Current direct deps (canonical versions live in `gradle/libs.versions.toml`):
@@ -145,8 +154,8 @@ Current direct deps (canonical versions live in `gradle/libs.versions.toml`):
 - **Lifecycle** 2.11.1 (`runtime-ktx`, `viewmodel-ktx`, `runtime-compose` for `collectAsStateWithLifecycle`; no LiveData artifact — never use one that arrives transitively)
 - **Retrofit** 3.0.0 + `converter-kotlinx-serialization`; **OkHttp** 5.5.1 pinned via `platform(okhttp-bom)` (Retrofit 3 is built against 4.12; 5.x is the resolved runtime). `okhttp-logging-interceptor` was removed in #34 — nothing used it.
 - **kotlinx.serialization** 1.13.0 (the only JSON library; no Moshi/Gson) (`Json { ignoreUnknownKeys = true; explicitNulls = false }`)
-- **Room 3** 3.0.3 (`androidx.room3.*` imports, KSP-only, #39; DAO returns `Flow<…>`; writes are `suspend`) + **`androidx.sqlite:sqlite-framework`** 2.7.1 for `AndroidSQLiteDriver` (Room 3 requires a `SQLiteDriver`; the framework driver uses the OS SQLite and ships no native `.so`). The `androidx.room3` Gradle plugin exports the schema to `app/schemas/` (`room3 { schemaDirectory(...) }`) — **commit every schema JSON**; a schema change must bump `version` and come with a reviewed schema diff. The Room 3 schema's identity hash equals the one Room 2.8 wrote, so existing installs upgrade without `fallbackToDestructiveMigration` wiping favorites (verified on device).
-- **Coil** 3.6.3 (`coil-compose` + `coil-network-okhttp`, because Coil 3 ships no network fetcher; only `ui/image/MovieImage.kt` imports it)
+- **Room 3** 3.0.3 (`androidx.room3.*` imports, KSP-only, #39; DAO returns `Flow<…>`; writes are `suspend`) + **`androidx.sqlite:sqlite-framework`** 2.7.1 for `AndroidSQLiteDriver` (Room 3 requires a `SQLiteDriver`; the framework driver uses the OS SQLite and ships no native `.so`). The `androidx.room3` Gradle plugin exports the schema to `core/database/schemas/` (`room3 { schemaDirectory(...) }`) — **commit every schema JSON**; a schema change must bump `version` and come with a reviewed schema diff. The Room 3 schema's identity hash equals the one Room 2.8 wrote, so existing installs upgrade without `fallbackToDestructiveMigration` wiping favorites (verified on device).
+- **Coil** 3.6.3 (`coil-compose` + `coil-network-okhttp`, because Coil 3 ships no network fetcher; only `:core:designsystem`'s `MovieImage.kt` imports it)
 - **Core** 1.19.1. No AppCompat, Material Components, RecyclerView, CardView, ConstraintLayout, SwipeRefreshLayout or expandableTextView since #46 — don't re-add View-system UI libraries.
 - **Test:** JUnit 4, mockito-kotlin, coroutines-test, **Robolectric** 4.18.1 (Compose UI tests on the JVM)
 - **Timber** 5.0.1 (#34; the old `disable += "LintError"` workaround for Timber 4's lint detector is gone)
@@ -157,44 +166,42 @@ Target-stack libraries were bumped to latest stable in #34. **Do not re-add** de
 
 ## 7. Current architecture
 
-MVVM + UDF + single-Repository, DI via **Hilt**, UI in **Compose** with **Navigation 3**.
+MVVM + UDF, layered Gradle modules, DI via **Hilt**, UI in **Compose** with **Navigation 3**.
 
 ```
-MainActivity (@AndroidEntryPoint ComponentActivity) → PopularMoviesApp (NavDisplay)
-  ├─ MovieListRoute → MovieListScreen ← MainViewModel.uiState: StateFlow<MainUiState>
-  └─ DetailRoute    → DetailScreen    ← DetailViewModel.uiState: StateFlow<DetailUiState>
-
-@HiltViewModel ViewModel → MovieRepository (interface)
-                                                          └─► MovieRepositoryImpl
-                                                              ├─► NetworkDataSource (Retrofit suspend → TMDb)
-                                                              └─► LocalDataSource (Room: favorite_movies.db, Flow + suspend)
+:app            MainActivity → PopularMoviesApp (NavDisplay; owns the Route keys)
+  │               ├─ MovieListRoute ─► :feature:movies   MovieListScreen ← MovieListViewModel
+  │               └─ DetailRoute    ─► :feature:detail   DetailScreen    ← DetailViewModel
+  ▼
+:feature:*  ──►  :core:data       MovieRepository, FavoritesRepository, NetworkMonitor (interfaces)
+            ──►  :core:designsystem  theme, MovieImage, TmdbImages
+                    │ (implementation)
+                    ├─► :core:network   MovieNetworkDataSource (interface) ← Retrofit impl, MovieApi, DTOs
+                    └─► :core:database  FavoritesLocalDataSource (interface) ← Room impl, DAO, entity
+                                 all ──►  :core:model   Movie, Review, Trailer, MovieCategory
 ```
 
-- `MoviesApp` is `@HiltAndroidApp`. There is no manual `Component` build any more — Hilt manages `SingletonComponent` automatically. The legacy `di/component/`, `di/scopes/`, `di/qualifier/` packages and `ContextModule` are all deleted.
-- Modules live in `di/module/` and use `@Module @InstallIn(SingletonComponent::class)`:
-  - `NetworkModule` (Retrofit + `kotlinx.serialization.Json` + `converter-kotlinx-serialization`, `@Singleton`).
-  - `OkHttpClientModule` (`@Singleton`).
-  - `FavoriteDatabaseModule` (Room 3 `AppDatabase` built with `Room.databaseBuilder<AppDatabase>(context, name).setDriver(AndroidSQLiteDriver())` + `MovieDao`, via `@ApplicationContext Context`).
-  - `RepositoryModule` (`@Binds @Singleton bindMovieRepository(impl: MovieRepositoryImpl): MovieRepository`) — the headline abstraction-principle binding.
-  - `NetworkMonitorModule` (`@Provides @Singleton networkMonitor(@ApplicationContext)` — builds the `ConnectivityManager` + `NetworkRequest` and returns `ConnectivityManagerNetworkMonitor`).
+- **Module responsibilities.** `:core:model` — domain types only (no Room/serialization annotations). `:core:network` — TMDb (Retrofit + OkHttp + kotlinx.serialization); public surface is `MovieNetworkDataSource` only. `:core:database` — Room 3 favorites; public surface is `FavoritesLocalDataSource` only. `:core:data` — repositories + `NetworkMonitor`; depends on network/database with `implementation`, so features can't see them. `:core:designsystem` — theme, typography, `MovieImage`. `:core:testing` — shared test utilities. `:feature:movies`, `:feature:detail` — one screen each (Route + stateless Screen + ViewModel + UiState + its strings/drawables). `:app` — `MoviesApp`, `MainActivity`, `PopularMoviesApp`, route keys, launcher icons, window theme.
+- `MoviesApp` is `@HiltAndroidApp`. Each module installs its own `internal` Hilt modules (`NetworkModule`, `DatabaseModule`, `DataModule`, `NetworkMonitorModule`) into `SingletonComponent`; Hilt's aggregating task collects them from the transitive classpath, so `:app` needs no dependency on `:core:*` implementation modules.
 - **Single Activity.** `MainActivity` (root package) calls `enableEdgeToEdge(...)` then `setContent { PopularMoviesTheme { PopularMoviesApp() } }`. `ui/PopularMoviesApp.kt` owns the Navigation 3 back stack: `rememberSaveable(listSaver)` over a `SnapshotStateList<Route>`, so it survives rotation and process death (verified on device). Route keys (`ui/navigation/Routes.kt`) are **`Parcelable`** (`MovieListRoute`, `MovieDetailRoute(movie)`) rather than `@Serializable NavKey`s, so the domain `Movie` stays annotation-free. `NavDisplay` uses `rememberSaveableStateHolderNavEntryDecorator()` + `rememberViewModelStoreNavEntryDecorator()` — **every entry gets its own ViewModelStore**, cleared when popped.
-- **Route / Screen split.** Each destination has a stateful `XxxRoute` (gets the VM via `hiltViewModel`, `collectAsStateWithLifecycle()`, maps events to VM calls) and a stateless `XxxScreen(uiState, callbacks…)` that previews and tests use. Put new UI in the stateless half.
-- ViewModels are `@HiltViewModel`. `MainViewModel @Inject constructor(repository, networkMonitor, savedStateHandle)`; the sort order (`SortOrder` enum) lives in `SavedStateHandle` (`getStateFlow`). **Navigation arguments reach a ViewModel through Hilt assisted injection**: `DetailViewModel @AssistedInject constructor(@Assisted movie: Movie, …)` + `@AssistedFactory`, created with `hiltViewModel<DetailViewModel, DetailViewModel.Factory>(creationCallback = { it.create(key.movie) })` (Nav3 `passingarguments` recipe). Never read navigation state or Intents inside a ViewModel. No `*ViewModelFactory` classes or Demeter chains (#21).
-- `MovieRepositoryImpl`: network reads are `suspend fun` returning `List<T>` (the unwrap-then-map from `MoviesList`/`ReviewsList`/`TrailerList` happens inside `NetworkDataSource`, which then maps `MovieDto → Movie` via `data/Mappers.kt`). Room reads are `Flow<List<Movie>>` / `Flow<Movie?>` (`LocalDataSource` maps `MovieEntity → Movie`). Writes are `suspend fun`. **No `LiveData`, no `CompositeDisposable`, no `clearDisposables`** — cancellation rides `viewModelScope`.
-- **One `uiState: StateFlow<XxxUiState>` per ViewModel** (immutable data class), built with `combine(...)` over private `MutableStateFlow`s (one-shot network results, updated via `runCatching { … }.onSuccess/.onFailure { Timber.w(…) }`) and repository Flows, then `stateIn(viewModelScope, WhileSubscribed(5_000), initial)`. `MainViewModel` switches its movie source with `sortOrder.flatMapLatest { … }` and refetches whenever `NetworkMonitor` reports online again. **Never re-introduce `LiveData`**; composables collect with `collectAsStateWithLifecycle()`.
-- `Movie` is the **domain type** only — a `@Parcelize data class` in `data.model`. Room uses `MovieEntity` (`data.local`, `@Entity(tableName = "favorite_movies")` with an auto-generated PK + unique `tmdb_id` column). Network uses `MovieDto` (`data.model`, `@Serializable`). Mappers (`data/Mappers.kt`) translate at the data-source edge; **domain code never sees `MovieDto` or `MovieEntity`**. The favorite-by-id lookup queries `WHERE tmdb_id = :tmdbId`.
-- **Comparing `Movie` instances: use `movieId` only, not `==`.** The same logical TMDb movie has `isFavorite = false` when it came from the network DTO mapper and `isFavorite = true` when it came from the Room entity mapper, so full data-class equality returns false for genuinely-equal entities. `DetailViewModel`'s `isFavorite = favorite?.movieId == movie.movieId` is the canonical example.
-- Image loading: `ui/image/MovieImage.kt` — the `MovieImage(url, contentDescription, …)` composable wraps `coil3.compose.AsyncImage`, and `TmdbImages.posterUrl/backdropUrl` build CDN URLs. **Only `MovieImage.kt` imports `coil3.*`** — screens call `MovieImage`, never Coil.
+- **Route / Screen split.** Each destination has a stateful `XxxRoute` (gets the VM via `hiltViewModel`, `collectAsStateWithLifecycle()`, maps events to VM calls) and a stateless `XxxScreen(uiState, callbacks…)` that previews and tests use. Put new UI in the stateless half. Features take navigation as callbacks (`onMovieClick`, `onNavigateUp`); only `:app` knows the routes.
+- ViewModels are `@HiltViewModel`. `MovieListViewModel @Inject constructor(movieRepository, favoritesRepository, networkMonitor, savedStateHandle)`; the sort order (`SortOrder` enum, which carries its `MovieCategory?`) lives in `SavedStateHandle` (`getStateFlow`). It keeps one `MutableStateFlow` per `MovieCategory` and loads every category when online. **Navigation arguments reach a ViewModel through Hilt assisted injection**: `DetailViewModel @AssistedInject constructor(@Assisted movie: Movie, movieRepository, favoritesRepository)` + `@AssistedFactory`, created with `hiltViewModel<DetailViewModel, DetailViewModel.Factory>(creationCallback = { it.create(key.movie) })` (Nav3 `passingarguments` recipe). Never read navigation state or Intents inside a ViewModel. No `*ViewModelFactory` classes or Demeter chains (#21).
+- **Repositories.** `MovieRepository` (remote catalog): `suspend movies(category)`, `reviews(movieId: Int)`, `trailers(movieId: Int)`. `FavoritesRepository` (local): `favorites(): Flow<List<Movie>>`, `isFavorite(movieId): Flow<Boolean>`, `suspend add/remove/clear`. Data sources map at their edge (`MovieDto/ReviewDto/TrailerDto → domain` in `:core:network`, `MovieEntity ↔ Movie` in `:core:database`); **domain code never sees DTOs or entities**. `RetrofitMovieNetworkDataSource` de-duplicates movie ids (TMDb can repeat entries; the grid keys by id). **No `LiveData`, no `CompositeDisposable`** — cancellation rides `viewModelScope`.
+- **One `uiState: StateFlow<XxxUiState>` per ViewModel** (immutable data class), built with `combine(...)` over private `MutableStateFlow`s (one-shot network results, updated via `runCatching { … }.onSuccess/.onFailure { Timber.w(…) }`) and repository Flows, then `stateIn(viewModelScope, WhileSubscribed(5_000), initial)`. **Never re-introduce `LiveData`**; composables collect with `collectAsStateWithLifecycle()`.
+- `Movie` is the **domain type** only — a `@Parcelize data class` in `:core:model`. Room uses `MovieEntity` (`@Entity(tableName = "favorite_movies")` with an auto-generated PK + unique `tmdb_id` column). Network uses `MovieDto` (`@Serializable`). Both are `internal`.
+- **Comparing `Movie` instances: use `movieId` only, not `==`.** The same logical TMDb movie has `isFavorite = false` when it came from the network mapper and `isFavorite = true` when it came from the Room mapper, so data-class equality returns false for genuinely-equal entities. `FavoritesRepository.isFavorite(movieId)` (a `SELECT EXISTS … WHERE tmdb_id = :tmdbId` query) is how the detail screen asks.
+- Image loading: `:core:designsystem` `component/MovieImage.kt` — `MovieImage(url, contentDescription, …)` wraps `coil3.compose.AsyncImage` (film-poster placeholder by default), and `TmdbImages.posterUrl/backdropUrl` build CDN URLs. **Only `MovieImage.kt` imports `coil3.*`**. Screens read colors from `MaterialTheme.colorScheme` — the raw palette in `Color.kt` is `internal`.
+- **Trailers:** `DetailRoute` plays a trailer through `TrailerLauncher` (`rememberTrailerLauncher()` → `IntentTrailerLauncher`: YouTube app, then browser, else log — never crash).
 - **Edge-to-edge (targetSdk ≥ 35 enforces it)**, per the `edge-to-edge` skill: `MainActivity` calls `enableEdgeToEdge(statusBarStyle = SystemBarStyle.dark(TRANSPARENT))` **before** `super.onCreate()` (the app is always dark → light status-bar icons). Each screen is a `Scaffold`: the `TopAppBar` takes the status-bar inset, the content applies `innerPadding.calculateTopPadding()` as padding and passes start/end/bottom as the lazy list's `contentPadding` so content scrolls under the navigation bar but its last item clears it. The window theme's dark `windowBackground` fills cutouts and the launch frame.
 - **Back navigation:** `NavDisplay(onBack = { backStack.removeLastOrNull() })` handles system/predictive back (on by default at targetSdk 36); the top-bar up arrow pops the same back stack. Never call the deprecated `onBackPressed()`.
-- Logging: Timber, planted only in debug, with tag `Constants.TAG = "MyApp"`.
-- Connectivity: `NetworkMonitor` (`data/network/NetworkMonitor.kt`) exposes `Flow<Boolean>` via `callbackFlow` + `ConnectivityManager.NetworkCallback`. `MainViewModel` holds it as a `StateFlow<Boolean?>` (`null` = not yet known, so the offline placeholder doesn't flash at startup) and folds it into `MainUiState.showOfflineError` (offline and not on Favorites). Primary constructor takes injected `ConnectivityManager?` + `NetworkRequest` (Hilt-provided in production via `NetworkMonitorModule`; tests pass mocks directly). **Never re-introduce synchronous `isNetworkConnected(context)` polling** — observe the flow.
+- Logging: Timber (`DebugTree`, planted only in debug; tags are the calling class).
+- Connectivity: `NetworkMonitor` (`:core:data`) exposes `Flow<Boolean>` via `callbackFlow` + `ConnectivityManager.NetworkCallback`. `MovieListViewModel` holds it as a `StateFlow<Boolean?>` (`null` = not yet known, so the offline placeholder doesn't flash at startup) and folds it into `MovieListUiState.showOfflineError` (offline and on a remote list). `ConnectivityManagerNetworkMonitor` takes `ConnectivityManager?` + `NetworkRequest` (Hilt-provided via `NetworkMonitorModule`; tests pass mocks). **Never re-introduce synchronous `isNetworkConnected(context)` polling** — observe the flow.
+- **Permissions are declared by the module that needs them** (`INTERNET` in `:core:network`, `ACCESS_NETWORK_STATE` in `:core:data`) and merged into the app manifest.
 
 ### Still to do
 
 - **Baseline profile + R8** (`r8-analyzer` skill): the debug build cold-starts in ~4–6 s on an emulator (interpreted); AOT-compiled it is ~1.5 s. Release builds need R8 + a baseline profile before shipping.
 - **Detekt 2.0** once stable: 1.23.8 runs fine without type resolution but uses Gradle APIs deprecated for removal in Gradle 10 (`ReportingExtension.file`, `Configuration.setVisible`); move to `dev.detekt` 2.x before upgrading to Gradle 10.
-- **`build-logic/` convention plugins** to retire the repeated config across modules (currently a single-module app, but laying the foundation now keeps the eventual multi-module split mechanical).
 - **Kotlin 2.5** once Hilt ships a `kotlin-metadata-jvm` that reads 2.5 metadata.
 
 ---
@@ -206,10 +213,10 @@ GitHub Actions at `.github/workflows/ci.yml` (added as part of the modernization
 1. JDK 21 (Amazon Corretto) — must match the vendor + version in `gradle/gradle-daemon-jvm.properties`, otherwise Gradle auto-provisions a second JDK on every run
 2. `gradle/actions/setup-gradle` (cache) + Gradle wrapper validation
 3. Fail fast if the `TMDB_API_KEY` secret is missing, then export it as a Gradle property
-4. Separate steps, in order: `spotlessCheck`, `detekt`, `lint`, `testDebugUnitTest`, `koverVerify`, `assembleDebug`
-5. Uploads `app/build/reports/`, `build/reports/detekt/` + lint HTML as artifacts on failure
+4. Separate steps, in order: `spotlessCheck`, `checkModuleGraph`, `detekt`, `lint`, `testDebugUnitTest`, `koverVerifyAggregated`, `assembleDebug`
+5. Uploads every module's `build/reports/` + lint HTML as artifacts on failure
 
-Run the same tasks locally before pushing: `./gradlew spotlessCheck detekt lint testDebugUnitTest koverVerify assembleDebug`.
+Run the same tasks locally before pushing: `./gradlew spotlessCheck checkModuleGraph detekt lint testDebugUnitTest koverVerifyAggregated assembleDebug`.
 
 **README badges** are static shields.io badges for versions (Kotlin, min/target SDK, AGP) plus the live CI badge. When a version they show changes, update the badge in the same PR (part of the "docs after every unit of work" rule).
 
@@ -229,8 +236,8 @@ The TMDb key is injected as the `TMDB_API_KEY` GitHub secret and re-exported as 
   - `camera1-to-camerax`, `play-billing-library-version-upgrade` — situational.
 - **"7 Gradle Kotlin DSL tricks for human-friendly builds"** (Modexa, Medium) — guiding patterns for the Gradle migration:
   1. Version catalog (`gradle/libs.versions.toml`) — references like `libs.androidx.compose.ui` not strings.
-  2. Convention plugins in `build-logic/` (e.g. `popularmovies.android.application.gradle.kts`).
-  3. Type-safe project accessors (`projects.feature.detail`).
+  2. Convention plugins in `build-logic/` — applied in #51 (class-based plugins, `popularmovies.android.*`).
+  3. Type-safe project accessors (`projects.feature.detail`) — applied in #51.
   4. Configuration avoidance (`tasks.register` not `tasks.create`, lazy `Provider<T>`).
   5. Typed Gradle extensions over `extra`.
   6. Platform/BOM + bundles for coherent transitive versions.

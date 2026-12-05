@@ -1,0 +1,12 @@
+<resources>
+    <string name="description_movie_poster">a movie poster</string>
+    <string name="backdrop">Backdrop</string>
+    <string name="overview">Overview</string>
+    <string name="reviews_title">Reviews</string>
+    <string name="trailers_title">Trailers</string>
+    <string name="expand_review">Show full review</string>
+    <string name="collapse_review">Show less</string>
+    <string name="like_unlike">Like/Unlike</string>
+    <string name="navigate_up">Navigate up</string>
+    <string name="rating">Rating</string>
+</resources>

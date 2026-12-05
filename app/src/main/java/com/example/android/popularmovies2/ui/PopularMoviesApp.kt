@@ -11,8 +11,8 @@ import androidx.lifecycle.viewmodel.navigation3.rememberViewModelStoreNavEntryDe
 import androidx.navigation3.runtime.entryProvider
 import androidx.navigation3.runtime.rememberSaveableStateHolderNavEntryDecorator
 import androidx.navigation3.ui.NavDisplay
-import com.example.android.popularmovies2.ui.detail.DetailRoute
-import com.example.android.popularmovies2.ui.list.MovieListRoute
+import com.example.android.popularmovies2.feature.detail.DetailRoute
+import com.example.android.popularmovies2.feature.movies.MovieListRoute
 import com.example.android.popularmovies2.ui.navigation.MovieDetailRoute
 import com.example.android.popularmovies2.ui.navigation.MovieListRoute as MovieListKey
 import com.example.android.popularmovies2.ui.navigation.Route

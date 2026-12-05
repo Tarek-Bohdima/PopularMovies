@@ -3,7 +3,9 @@
 /local.properties
 /.idea/
 .DS_Store
-/build
+# Build output of every module (and build-logic)
+build/
+.kotlin/
 /captures
 .externalNativeBuild
 .cxx
