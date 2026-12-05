@@ -142,6 +142,7 @@ kover {
                     "io.github.tarekbohdima.cinescope.core.database.AppDatabase",
                     "io.github.tarekbohdima.cinescope.core.database.AppDatabase\$*",
                     "io.github.tarekbohdima.cinescope.feature.detail.IntentTrailerLauncher",
+                    "io.github.tarekbohdima.cinescope.feature.detail.YouTubeTrailerPlayerKt",
                 )
             }
         }

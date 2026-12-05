@@ -48,7 +48,7 @@ class DetailViewModelTest {
         movieId = 42,
         imdbId = "tt42",
         reviews = listOf(Review(commentId = "a"), Review(commentId = "b")),
-        trailers = listOf(Trailer(trailerId = "t")),
+        trailers = listOf(Trailer(trailerId = "t", key = "k", site = "YouTube")),
     )
 
     @Before
@@ -176,5 +176,18 @@ class DetailViewModelTest {
         vm.toggleFavorite()
         verify(favoritesRepository).remove(seedMovie)
         verify(favoritesRepository, never()).add(seedMovie)
+    }
+
+    @Test
+    fun uiStateTrailers_areTheYouTubeVideosWithAKey() {
+        val youTube = Trailer(trailerId = "1", key = "a", site = "YouTube")
+        val unknownSite = Trailer(trailerId = "2", key = "b")
+        val vimeo = Trailer(trailerId = "3", key = "c", site = "Vimeo")
+        val noKey = Trailer(trailerId = "4", site = "YouTube")
+        val state = DetailUiState(
+            movie = seedMovie,
+            details = MovieDetails(movieId, trailers = listOf(youTube, unknownSite, vimeo, noKey)),
+        )
+        assertEquals(listOf(youTube, unknownSite), state.trailers)
     }
 }

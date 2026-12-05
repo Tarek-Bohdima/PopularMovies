@@ -99,6 +99,12 @@ data class DetailUiState(
     val ratings: MovieRatings = MovieRatings(),
     val isFavorite: Boolean = false,
 ) {
-    val trailers: List<Trailer> get() = details?.trailers.orEmpty()
+    /** The trailers the app can play: YouTube videos (TMDb also lists a few on Vimeo). */
+    val trailers: List<Trailer> get() = details?.trailers.orEmpty().filter { it.isYouTube }
     val reviews: List<Review> get() = details?.reviews.orEmpty()
 }
+
+private const val YOUTUBE = "YouTube"
+
+internal val Trailer.isYouTube: Boolean
+    get() = key != null && (site == null || site.equals(YOUTUBE, ignoreCase = true))

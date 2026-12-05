@@ -43,6 +43,7 @@ coil = "3.6.3"
 
 # Misc
 timber = "5.0.1"
+androidyoutubeplayer = "13.1.0"
 
 # Test
 robolectric = "4.18.1"
@@ -120,6 +121,7 @@ coil-network-okhttp = { module = "io.coil-kt.coil3:coil-network-okhttp", version
 
 # Misc
 timber = { module = "com.jakewharton.timber:timber", version.ref = "timber" }
+androidyoutubeplayer-core = { module = "com.pierfrancescosoffritti.androidyoutubeplayer:core", version.ref = "androidyoutubeplayer" }
 
 # Test
 junit = { module = "junit:junit", version.ref = "junit" }
