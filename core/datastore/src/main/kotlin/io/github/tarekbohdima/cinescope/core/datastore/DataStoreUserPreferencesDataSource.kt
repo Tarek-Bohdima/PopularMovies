@@ -49,8 +49,6 @@ internal class DataStoreUserPreferencesDataSource @Inject constructor(
         }
     }
 
-    override suspend fun setIncludeAdult(include: Boolean) = set(INCLUDE_ADULT, include)
-
     private suspend fun <T> set(key: Preferences.Key<T>, value: T) {
         dataStore.edit { it[key] = value }
     }
@@ -62,7 +60,6 @@ internal class DataStoreUserPreferencesDataSource @Inject constructor(
             dynamicColor = this[DYNAMIC_COLOR] ?: defaults.dynamicColor,
             gridDensity = enumOrNull<GridDensity>(this[GRID_DENSITY]) ?: defaults.gridDensity,
             watchRegion = this[WATCH_REGION]?.takeIf { ALPHA_2.matches(it) },
-            includeAdult = this[INCLUDE_ADULT] ?: defaults.includeAdult,
         )
     }
 
@@ -74,7 +71,6 @@ internal class DataStoreUserPreferencesDataSource @Inject constructor(
         val DYNAMIC_COLOR = booleanPreferencesKey("dynamic_color")
         val GRID_DENSITY = stringPreferencesKey("grid_density")
         val WATCH_REGION = stringPreferencesKey("watch_region")
-        val INCLUDE_ADULT = booleanPreferencesKey("include_adult")
         val ALPHA_2 = Regex("[A-Z]{2}")
     }
 }

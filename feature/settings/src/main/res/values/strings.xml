@@ -16,8 +16,6 @@
     <string name="watch_region">Where to watch</string>
     <string name="watch_region_device">Device region (%1$s)</string>
     <string name="watch_region_summary">Streaming and store offers for %1$s</string>
-    <string name="adult_titles">Adult titles</string>
-    <string name="adult_titles_summary">Include adult titles in search and genre results</string>
 
     <string name="section_storage">Storage</string>
     <string name="clear_ratings">Clear cached ratings</string>

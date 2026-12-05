@@ -49,9 +49,9 @@ private fun CreditsDto.keyCrew(): List<CrewMember> {
     }
 }
 
-/** The list without repeats or the movie itself (rows key their cards by id). */
+/** The list without adult titles, repeats or the movie itself (rows key their cards by id). */
 private fun MoviesList.relatedTo(movieId: Int): List<Movie> =
-    results.map { it.toDomain() }.distinctBy { it.movieId }.filter { it.movieId != movieId }
+    toDomain().movies.filter { it.movieId != movieId }
 
 private fun RegionProvidersDto.toDomain() = WatchProviders(
     link = link,

@@ -61,7 +61,6 @@ fun SettingsRoute(
             onDynamicColor = viewModel::setDynamicColor,
             onGridDensity = viewModel::setGridDensity,
             onWatchRegion = viewModel::setWatchRegion,
-            onIncludeAdult = viewModel::setIncludeAdult,
             onClearRatingsCache = viewModel::clearRatingsCache,
             onOpenLink = { url ->
                 try {
@@ -84,14 +83,13 @@ data class SettingsActions(
     val onGridDensity: (GridDensity) -> Unit = {},
     /** An ISO 3166-1 alpha-2 code, or null to follow the device. */
     val onWatchRegion: (String?) -> Unit = {},
-    val onIncludeAdult: (Boolean) -> Unit = {},
     val onClearRatingsCache: () -> Unit = {},
     val onOpenLink: (String) -> Unit = {},
 )
 
 /**
  * The Settings tab: appearance (theme, dynamic color where Android offers it, grid density),
- * content (where-to-watch region, adult titles), storage (the ratings cache) and About, with the
+ * content (where-to-watch region), storage (the ratings cache) and About, with the
  * data sources' credits. Draws nothing until the settings have been read.
  */
 @OptIn(ExperimentalMaterial3Api::class)
@@ -192,14 +190,6 @@ private fun LazyListScope.contentSection(
             selected = preferences.watchRegion,
             deviceRegion = deviceRegion,
             onSelect = actions.onWatchRegion,
-        )
-    }
-    item(key = "adult") {
-        SwitchSetting(
-            title = R.string.adult_titles,
-            summary = stringResource(R.string.adult_titles_summary),
-            checked = preferences.includeAdult,
-            onCheckedChange = actions.onIncludeAdult,
         )
     }
 }

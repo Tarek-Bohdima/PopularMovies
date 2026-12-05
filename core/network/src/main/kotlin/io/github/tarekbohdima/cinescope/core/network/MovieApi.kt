@@ -17,19 +17,16 @@ internal interface MovieApi {
         @Query("page") page: Int,
     ): MoviesList
 
-    @GET("search/movie")
-    suspend fun searchMovies(
-        @Query("query") query: String,
-        @Query("page") page: Int,
-        @Query("include_adult") includeAdult: Boolean,
-    ): MoviesList
+    /** Never adult titles: Play doesn't allow pornographic content in an app at any rating. */
+    @GET("search/movie?include_adult=false")
+    suspend fun searchMovies(@Query("query") query: String, @Query("page") page: Int): MoviesList
 
-    @GET("discover/movie")
+    /** Never adult titles, as [searchMovies]. */
+    @GET("discover/movie?include_adult=false")
     suspend fun discoverMovies(
         @Query("with_genres") genreId: Int,
         @Query("page") page: Int,
         @Query("sort_by") sortBy: String,
-        @Query("include_adult") includeAdult: Boolean,
     ): MoviesList
 
     @GET("genre/movie/list")

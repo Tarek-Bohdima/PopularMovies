@@ -40,7 +40,6 @@ class DataStoreUserPreferencesDataSourceTest {
         dataSource.setDynamicColor(true)
         dataSource.setGridDensity(GridDensity.COMPACT)
         dataSource.setWatchRegion("DE")
-        dataSource.setIncludeAdult(true)
 
         assertEquals(
             UserPreferences(
@@ -48,7 +47,6 @@ class DataStoreUserPreferencesDataSourceTest {
                 dynamicColor = true,
                 gridDensity = GridDensity.COMPACT,
                 watchRegion = "DE",
-                includeAdult = true,
             ),
             dataSource.preferences.first(),
         )

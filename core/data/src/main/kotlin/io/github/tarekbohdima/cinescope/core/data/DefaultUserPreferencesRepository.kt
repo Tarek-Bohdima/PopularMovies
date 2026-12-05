@@ -22,7 +22,5 @@ internal class DefaultUserPreferencesRepository @Inject constructor(
 
     override suspend fun setWatchRegion(region: String?) = local.setWatchRegion(region)
 
-    override suspend fun setIncludeAdult(include: Boolean) = local.setIncludeAdult(include)
-
     override fun deviceWatchRegion(): String = PreferredWatchRegion.deviceRegion()
 }

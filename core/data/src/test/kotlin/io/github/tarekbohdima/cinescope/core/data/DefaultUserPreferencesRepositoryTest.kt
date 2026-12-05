@@ -19,10 +19,9 @@ class DefaultUserPreferencesRepositoryTest {
         repository.setDynamicColor(true)
         repository.setGridDensity(GridDensity.COMPACT)
         repository.setWatchRegion("GB")
-        repository.setIncludeAdult(true)
 
         assertEquals(
-            UserPreferences(ThemeMode.LIGHT, true, GridDensity.COMPACT, "GB", true),
+            UserPreferences(ThemeMode.LIGHT, true, GridDensity.COMPACT, "GB"),
             repository.preferences.first(),
         )
     }

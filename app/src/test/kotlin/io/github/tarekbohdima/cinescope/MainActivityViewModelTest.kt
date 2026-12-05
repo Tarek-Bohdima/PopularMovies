@@ -22,7 +22,6 @@ class MainActivityViewModelTest {
         override suspend fun setDynamicColor(enabled: Boolean) = Unit
         override suspend fun setGridDensity(gridDensity: GridDensity) = Unit
         override suspend fun setWatchRegion(region: String?) = Unit
-        override suspend fun setIncludeAdult(include: Boolean) = Unit
         override fun deviceWatchRegion() = "US"
     }
 

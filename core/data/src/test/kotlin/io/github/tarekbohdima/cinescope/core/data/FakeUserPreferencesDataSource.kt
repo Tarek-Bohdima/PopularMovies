@@ -23,7 +23,4 @@ internal class FakeUserPreferencesDataSource(initial: UserPreferences = UserPref
 
     override suspend fun setWatchRegion(region: String?) =
         preferences.update { it.copy(watchRegion = region) }
-
-    override suspend fun setIncludeAdult(include: Boolean) =
-        preferences.update { it.copy(includeAdult = include) }
 }

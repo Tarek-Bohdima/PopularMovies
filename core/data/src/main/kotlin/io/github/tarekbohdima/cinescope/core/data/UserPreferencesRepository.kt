@@ -19,8 +19,6 @@ interface UserPreferencesRepository {
     /** An ISO 3166-1 alpha-2 code, or null to follow the device. */
     suspend fun setWatchRegion(region: String?)
 
-    suspend fun setIncludeAdult(include: Boolean)
-
     /** The region where-to-watch uses while [UserPreferences.watchRegion] is null. */
     fun deviceWatchRegion(): String
 }

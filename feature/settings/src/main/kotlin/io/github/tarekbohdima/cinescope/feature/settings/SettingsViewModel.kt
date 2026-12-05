@@ -47,8 +47,6 @@ class SettingsViewModel @Inject constructor(
     /** [region] is an ISO 3166-1 alpha-2 code, or null to follow the device. */
     fun setWatchRegion(region: String?) = update { setWatchRegion(region) }
 
-    fun setIncludeAdult(include: Boolean) = update { setIncludeAdult(include) }
-
     fun clearRatingsCache() {
         viewModelScope.launch { ratingsRepository.clearCache() }
     }

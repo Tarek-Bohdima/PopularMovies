@@ -21,8 +21,7 @@ import org.mockito.kotlin.whenever
 
 class DefaultMovieRepositoryTest {
     private val network = mock<MovieNetworkDataSource>()
-    private val preferences = FakeUserPreferencesDataSource()
-    private val repository = DefaultMovieRepository(network, watchRegion = { "DE" }, preferences)
+    private val repository = DefaultMovieRepository(network, watchRegion = { "DE" })
 
     private fun page(page: Int, totalPages: Int, vararg ids: Int) =
         MoviePage(ids.map(::sampleMovie), page, totalPages)
@@ -61,23 +60,23 @@ class DefaultMovieRepositoryTest {
 
     @Test
     fun search_pagesThroughTheQuery() = runTest {
-        whenever(network.searchPage("dune", 1, false)).thenReturn(page(1, 1, 7))
+        whenever(network.searchPage("dune", 1)).thenReturn(page(1, 1, 7))
         assertEquals(listOf(7), repository.search("dune", null).asSnapshot().map { it.movieId })
     }
 
     @Test
     fun searchInAGenre_keepsOnlyThatGenreAndSkipsPagesWithoutIt() = runTest {
         fun movie(id: Int, vararg genres: Int) = sampleMovie(id).copy(genreIds = genres.toList())
-        whenever(network.searchPage("x", 1, false))
+        whenever(network.searchPage("x", 1))
             .thenReturn(MoviePage(listOf(movie(1, 28), movie(2, 35)), 1, 4))
         whenever(
-            network.searchPage("x", 2, false),
+            network.searchPage("x", 2),
         ).thenReturn(MoviePage(listOf(movie(3, 35)), 2, 4))
         whenever(
-            network.searchPage("x", 3, false),
+            network.searchPage("x", 3),
         ).thenReturn(MoviePage(listOf(movie(4, 28)), 3, 4))
         whenever(
-            network.searchPage("x", 4, false),
+            network.searchPage("x", 4),
         ).thenReturn(MoviePage(listOf(movie(5, 35)), 4, 4))
 
         val movies = repository.search("x", genreId = 28).asSnapshot { appendScrollWhile { true } }
@@ -87,7 +86,7 @@ class DefaultMovieRepositoryTest {
 
     /** A fake TMDb search of 500 full pages where every [every]th page has one Action movie. */
     private suspend fun searchWithAMatchEvery(every: Int) {
-        whenever(network.searchPage(eq("the"), any(), eq(false))).thenAnswer { call ->
+        whenever(network.searchPage(eq("the"), any())).thenAnswer { call ->
             val page = call.getArgument<Int>(1)
             val movies = (0 until 20).map { i ->
                 val genre = if (i == 0 && page % every == 0) 28 else 35
@@ -109,7 +108,7 @@ class DefaultMovieRepositoryTest {
         verify(
             network,
             times(GenreFilteredSearch.MAX_SCANNED_PAGES),
-        ).searchPage(eq("the"), any(), eq(false))
+        ).searchPage(eq("the"), any())
     }
 
     @Test
@@ -125,7 +124,7 @@ class DefaultMovieRepositoryTest {
         verify(
             network,
             times(GenreFilteredSearch.MAX_SCANNED_PAGES),
-        ).searchPage(eq("the"), any(), eq(false))
+        ).searchPage(eq("the"), any())
     }
 
     @Test
@@ -135,32 +134,13 @@ class DefaultMovieRepositoryTest {
         repository.search("the", genreId = null).asSnapshot { scrollTo(index = 300) }
 
         verify(network, atLeast(GenreFilteredSearch.MAX_SCANNED_PAGES + 1))
-            .searchPage(eq("the"), any(), eq(false))
+            .searchPage(eq("the"), any())
     }
 
     @Test
     fun moviesInGenre_pagesThroughTheGenre() = runTest {
-        whenever(network.genrePage(28, 1, false)).thenReturn(page(1, 1, 8))
+        whenever(network.genrePage(28, 1)).thenReturn(page(1, 1, 8))
         assertEquals(listOf(8), repository.moviesInGenre(28).asSnapshot().map { it.movieId })
-    }
-
-    @Test
-    fun search_followsTheAdultSettingAndStartsOverWhenItChanges() = runTest {
-        whenever(network.searchPage("x", 1, false)).thenReturn(page(1, 1, 1))
-        whenever(network.searchPage("x", 1, true)).thenReturn(page(1, 1, 1, 2))
-        val results = repository.search("x", null)
-        assertEquals(listOf(1), results.asSnapshot().map { it.movieId })
-
-        preferences.setIncludeAdult(true)
-
-        assertEquals(listOf(1, 2), results.asSnapshot().map { it.movieId })
-    }
-
-    @Test
-    fun moviesInGenre_followsTheAdultSetting() = runTest {
-        preferences.setIncludeAdult(true)
-        whenever(network.genrePage(28, 1, true)).thenReturn(page(1, 1, 9))
-        assertEquals(listOf(9), repository.moviesInGenre(28).asSnapshot().map { it.movieId })
     }
 
     @Test
@@ -189,7 +169,7 @@ class DefaultMovieRepositoryTest {
 
     @Test
     fun aFailingPage_endsInAnErrorNotACrash() = runTest {
-        whenever(network.searchPage(any(), any(), any())).thenThrow(RuntimeException("boom"))
+        whenever(network.searchPage(any(), any())).thenThrow(RuntimeException("boom"))
         val movies = repository.search("x", null).asSnapshot(onError = {
             ErrorRecovery.RETURN_CURRENT_SNAPSHOT
         })
