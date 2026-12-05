@@ -53,6 +53,9 @@ jobs:
       - name: Module graph (layering, no cycles)
         run: ./gradlew checkModuleGraph --stacktrace
 
+      - name: Baseline profile (no obfuscated classes)
+        run: ./gradlew :app:checkBaselineProfile --stacktrace
+
       - name: Static analysis (Detekt)
         run: ./gradlew detekt --stacktrace
 
