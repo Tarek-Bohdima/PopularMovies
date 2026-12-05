@@ -6,8 +6,7 @@ plugins {
     alias(libs.plugins.kotlin.android) apply false
     alias(libs.plugins.kotlin.kapt) apply false
     alias(libs.plugins.kotlin.parcelize) apply false
-}
-
-tasks.register<Delete>("clean") {
-    delete(rootProject.buildDir)
+    alias(libs.plugins.kotlin.serialization) apply false
+    alias(libs.plugins.kover) apply false
+    alias(libs.plugins.hilt) apply false
 }

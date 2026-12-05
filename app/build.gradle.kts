@@ -43,12 +43,8 @@ android {
     }
 
     compileOptions {
-        sourceCompatibility = JavaVersion.VERSION_11
-        targetCompatibility = JavaVersion.VERSION_11
-    }
-
-    kotlinOptions {
-        jvmTarget = "11"
+        sourceCompatibility = JavaVersion.VERSION_17
+        targetCompatibility = JavaVersion.VERSION_17
     }
 
     buildFeatures {
@@ -70,17 +66,14 @@ android {
 }
 
 dependencies {
-    implementation(libs.jetbrains.annotations)
-
     implementation(libs.androidx.activity.ktx)
     implementation(libs.androidx.appcompat)
     implementation(libs.androidx.constraintlayout)
-    implementation(libs.androidx.coordinatorlayout)
     implementation(libs.androidx.recyclerview)
     implementation(libs.androidx.swiperefreshlayout)
     implementation(libs.google.material)
 
-    // Lifecycle (KTX — LiveData artifact still legacy; runtime + viewmodel KTX are target-stack)
+    // Lifecycle (runtime + viewmodel KTX; LiveData artifact retired with #20)
     implementation(libs.bundles.lifecycle)
 
     // Coroutines
@@ -104,7 +97,6 @@ dependencies {
     implementation(libs.expandable.textview)
 
     testImplementation(libs.junit)
-    testImplementation(libs.androidx.arch.core.testing)
     testImplementation(libs.mockito.core)
     testImplementation(libs.mockito.kotlin)
     testImplementation(libs.kotlinx.coroutines.test)
@@ -196,5 +188,11 @@ kover {
                 }
             }
         }
+    }
+}
+
+kotlin {
+    compilerOptions {
+        jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17)
     }
 }
