@@ -24,6 +24,8 @@ import com.example.android.popularmovies2.R
 import com.example.android.popularmovies2.data.model.Movie
 import com.example.android.popularmovies2.databinding.ActivityMainBinding
 import com.example.android.popularmovies2.ui.detail.DetailActivity
+import com.example.android.popularmovies2.ui.applySystemBarInsetsAsPadding
+import com.example.android.popularmovies2.ui.enableEdgeToEdgeWithDarkStatusBar
 import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.Flow
@@ -48,9 +50,11 @@ class MainActivity : AppCompatActivity(), MovieAdapter.MovieItemClickListener {
     private var listCollectionJob: Job? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
+        enableEdgeToEdgeWithDarkStatusBar()
         super.onCreate(savedInstanceState)
         activityMainBinding = DataBindingUtil.setContentView(this, R.layout.activity_main)
         activityMainBinding.lifecycleOwner = this
+        activityMainBinding.recyclerView.applySystemBarInsetsAsPadding()
         changeSpanCountByOrientation()
 
         checkStateAfterOrientationChange(savedInstanceState)

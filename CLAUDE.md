@@ -114,7 +114,7 @@ Once Detekt/Spotless are wired:
 ### Coverage rules
 
 - Kover plugin is applied in `app/build.gradle.kts` with a `koverVerify` rule pinning min line coverage to **60%**.
-- Excluded from coverage: Hilt code-gen (`Hilt_*`, `*HiltModules*`, `*HiltComponents*`, `*_GeneratedInjector`, `dagger.hilt.internal.*`, `hilt_aggregated_deps`), Room/DataBinding/R/BuildConfig generated code, Activities, RecyclerView adapters, BindingAdapters, the `di.module` package, DTOs/entities in `data.model.*`, and the `ui.image` package (Coil delegate + interface).
+- Excluded from coverage: Hilt code-gen (`Hilt_*`, `*HiltModules*`, `*HiltComponents*`, `*_GeneratedInjector`, `dagger.hilt.internal.*`, `hilt_aggregated_deps`), Room/DataBinding/R/BuildConfig generated code, Activities, RecyclerView adapters, BindingAdapters, `ui.EdgeToEdgeKt` (window-insets glue), the `di.module` package, DTOs/entities in `data.model.*`, and the `ui.image` package (Coil delegate + interface).
 - ViewModels take their dependencies via constructor injection (`MovieRepository`, `NetworkMonitor` — both interfaces) so they're JVM-unit-testable with simple mockito-kotlin `mock<MovieRepository>()` — no Robolectric, no Hilt test components.
 - `DetailViewModel` uses `SavedStateHandle` for its `movieId` argument; tests construct `SavedStateHandle(mapOf(MainActivity.MOVIE_OBJECT to sampleMovie()))` directly.
 
@@ -122,7 +122,7 @@ Once Detekt/Spotless are wired:
 
 ## 6. Current SDK / toolchain
 
-- `compileSdk` 34, `targetSdk` 33, `minSdk` 26 (raise to 36 tracked in #33 — below Play's target-API floor)
+- `compileSdk` 36, `targetSdk` 36, `minSdk` 26 (#33). API 37 exists (lint `OldTargetApi`); bump when Play requires it or alongside the Compose migration.
 - **Java 17** source/target (`compileOptions` + top-level `kotlin { compilerOptions { jvmTarget.set(JvmTarget.JVM_17) } }`; the deprecated `android { kotlinOptions { } }` block is gone — #32). Matches Now in Android. D8 desugars to DEX for `minSdk 26` regardless, so this costs nothing at runtime; it prevents "cannot inline bytecode built with JVM target 17" errors from newer libraries. Don't go above 17 — no benefit on Android, and Java library APIs beyond the device's API level aren't available anyway.
 - AGP 9.2.1, Gradle 9.4.1, Kotlin 2.2.10 (kapt for Hilt + Room — KSP migration tracked in #35)
 - Repos: `google()` + `mavenCentral()` (jcenter removed)
@@ -176,6 +176,8 @@ MVVM + single-Repository, DI via **Hilt**. The data, DI, imaging, and JSON layer
 - `Movie` is the **domain type** only — a `@Parcelize data class` in `data.model`. Room uses `MovieEntity` (`data.local`, `@Entity(tableName = "favorite_movies")` with an auto-generated PK + unique `tmdb_id` column). Network uses `MovieDto` (`data.model`, `@Serializable`). Mappers (`data/Mappers.kt`) translate at the data-source edge; **domain code never sees `MovieDto` or `MovieEntity`**. The favorite-by-id lookup queries `WHERE tmdb_id = :tmdbId`.
 - **Comparing `Movie` instances: use `movieId` only, not `==`.** The same logical TMDb movie has `isFavorite = false` when it came from the network DTO mapper and `isFavorite = true` when it came from the Room entity mapper, so full data-class equality returns false for genuinely-equal entities. The fix in `DetailActivity` (post-#27) is the canonical example.
 - Image loading: `ui.image.ImageLoader` interface + `CoilImageLoader` impl; `MoviesApp` implements `ImageLoaderHost` so the two `@BindingAdapter`s (`posterUrl`, `backDropUrl`) reach the loader via `(context.applicationContext as ImageLoaderHost).imageLoader.load(...)`. **Only `CoilImageLoader.kt` imports `coil.*`** — never reference Coil directly from UI / VM / adapter callsites. Compose migration swaps the impl for a Composable wrapper around `coil.compose.AsyncImage`.
+- **Edge-to-edge (targetSdk ≥ 35 enforces it).** Every Activity calls `enableEdgeToEdgeWithDarkStatusBar()` (in `ui/EdgeToEdge.kt`) **before** `super.onCreate()`; it forces light status-bar icons. `AppTheme`'s `android:windowBackground = @color/colorPrimaryDark` fills the transparent status bar, display cutouts, and nav-bar padding — don't set it back to a light color. AppCompat's decor already offsets content below the action bar, so only the **scrolling container** takes insets: call `view.applySystemBarInsetsAsPadding()` (left/right/bottom) and set `android:clipToPadding="false"` on it in XML. Don't add `android:fitsSystemWindows` to layouts. In Compose this becomes Scaffold `innerPadding` → `contentPadding`, per the `edge-to-edge` skill.
+- **Back navigation:** never call the deprecated `onBackPressed()`; use `onBackPressedDispatcher.onBackPressed()` (predictive back is on by default at targetSdk 36). Intent extras: `IntentCompat.getParcelableExtra(intent, key, T::class.java)`, not the deprecated `getParcelableExtra<T>()`.
 - Logging: Timber, planted only in debug, with tag `Constants.TAG = "MyApp"`.
 - Connectivity: `NetworkMonitor` (`data/network/NetworkMonitor.kt`) exposes `Flow<Boolean>` via `callbackFlow` + `ConnectivityManager.NetworkCallback`. Used by `MainViewModel.isOnline: StateFlow<Boolean>` (collected by `MainActivity` with `repeatOnLifecycle(STARTED)`). Primary constructor takes injected `ConnectivityManager?` + `NetworkRequest` (Hilt-provided in production via `NetworkMonitorModule`; tests pass mocks directly). **Never re-introduce synchronous `isNetworkConnected(context)` polling** — observe the flow.
 
@@ -187,7 +189,6 @@ MVVM + single-Repository, DI via **Hilt**. The data, DI, imaging, and JSON layer
 - **Spotless + Detekt** in the CI pipeline.
 - **`build-logic/` convention plugins** to retire the repeated config across modules (currently a single-module app, but laying the foundation now keeps the eventual multi-module split mechanical).
 - **AGP-7 stability flags** in `gradle.properties` (`android.nonTransitiveRClass=false`, `android.newDsl=false`, etc.) flipped one by one to clear the deprecation warnings — #35, alongside built-in Kotlin + new DSL.
-- **SDK 36** (`compileSdk` / `targetSdk`) + edge-to-edge insets — #33.
 
 ---
 
@@ -211,7 +212,7 @@ The TMDb key is injected as the `TMDB_API_KEY` GitHub secret and re-exported as 
   - `agp-9-upgrade` — AGP 9 follow-through (Hilt ≥ 2.59.2, KSP ≥ 2.3.6, built-in Kotlin, new DSL, kapt → KSP, compat-flag removal). Drives #35.
   - `testing-setup` — when adding instrumented/UI/screenshot test infrastructure.
   - `r8-analyzer` — when enabling R8 in release.
-  - `edge-to-edge` — when adopting edge-to-edge in Compose.
+  - `edge-to-edge` — Compose-only skill; #33 applied its rules to the legacy XML screens with View equivalents (see §7 Edge-to-edge). Re-run it during the Compose migration.
   - `camera1-to-camerax`, `play-billing-library-version-upgrade`, `navigation-3` — situational.
 - **"7 Gradle Kotlin DSL tricks for human-friendly builds"** (Modexa, Medium) — guiding patterns for the Gradle migration:
   1. Version catalog (`gradle/libs.versions.toml`) — references like `libs.androidx.compose.ui` not strings.
