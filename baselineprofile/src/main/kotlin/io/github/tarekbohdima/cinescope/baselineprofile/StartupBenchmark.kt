@@ -35,7 +35,7 @@ class StartupBenchmark {
         setupBlock = { pressHome() },
     ) {
         startActivityAndWait()
-        waitForMovieGrid()
+        waitForHomeFeed()
     }
 
     private companion object {

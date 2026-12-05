@@ -2,5 +2,5 @@
 <resources>
     <!-- Window background only (shown before Compose draws); matches the Compose theme's background.
          UI colors live in :core:designsystem theme/Color.kt. -->
-    <color name="window_background">#263238</color>
+    <color name="window_background">#0F0C1C</color>
 </resources>
