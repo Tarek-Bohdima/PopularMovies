@@ -19,7 +19,7 @@ dependencyResolutionManagement {
     }
 }
 
-rootProject.name = "PopularMovies"
+rootProject.name = "CineScope"
 
 // `projects.core.model` instead of `project(":core:model")`.
 enableFeaturePreview("TYPESAFE_PROJECT_ACCESSORS")

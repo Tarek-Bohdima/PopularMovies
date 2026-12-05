@@ -1,4 +1,4 @@
-import com.example.android.popularmovies2.buildlogic.CheckModuleGraphTask
+import io.github.tarekbohdima.cinescope.buildlogic.CheckModuleGraphTask
 import org.gradle.api.Plugin
 import org.gradle.api.Project
 import org.gradle.api.artifacts.ProjectDependency

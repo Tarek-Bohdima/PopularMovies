@@ -1,4 +1,4 @@
-# Popular Movies
+# CineScope
 
 [![CI](https://github.com/Tarek-Bohdima/PopularMovies/actions/workflows/ci.yml/badge.svg?branch=master)](https://github.com/Tarek-Bohdima/PopularMovies/actions/workflows/ci.yml)
 ![Kotlin](https://img.shields.io/badge/Kotlin-2.4-7F52FF?logo=kotlin&logoColor=white)
@@ -10,7 +10,7 @@
 ![Static analysis](https://img.shields.io/badge/static_analysis-detekt-E00000)
 ![License](https://img.shields.io/badge/license-all_rights_reserved-lightgrey)
 
-A small Android app that browses popular and top-rated movies from [The Movie DB][tmdb], lets you read reviews and play trailers on the detail screen, and bookmark favorites locally — viewable offline.
+CineScope is an Android app for discovering movies from [The Movie DB][tmdb]: browse popular and top-rated lists, read reviews, play trailers and keep favorites locally — viewable offline. Multi-source ratings (IMDb, Rotten Tomatoes, Metacritic), search, an adaptive Material 3 redesign, an in-app trailer player, a watchlist and settings are on the way.
 
 > _This product uses the TMDb API but is not endorsed or certified by TMDb._
 
@@ -55,7 +55,7 @@ The app is split into layered Gradle modules. Every cross-layer dependency is a 
 ## Architecture
 
 ```
-:app                 MainActivity → PopularMoviesApp (Navigation 3 NavDisplay)
+:app                 MainActivity → CineScopeApp (Navigation 3 NavDisplay)
   │
   ├─► :feature:movies    MovieListRoute → MovieListScreen ← MovieListViewModel
   └─► :feature:detail    DetailRoute    → DetailScreen    ← DetailViewModel
@@ -108,9 +108,7 @@ For the full list of supported tasks, see [CLAUDE.md §5](./CLAUDE.md#5-common-c
 
 ## Project history
 
-The original 2020 codebase was a Udacity Android Developer Nanodegree _Stage 2: Trailers, Reviews, and Favorites_ submission. It was Java + Dagger 2 + RxJava 3 + LiveData + DataBinding + Glide + Gson on AGP 4.1. Since then the language (Kotlin), build (AGP 9 with built-in Kotlin + KSP), and the data, DI, JSON, persistence (Room 3), and imaging layers, and finally the UI (XML + DataBinding + two Activities → Jetpack Compose + Navigation 3 in a single Activity), have all been migrated to the Google-recommended target stack listed above.
-
-Per Udacity Honor Code, the original submission files carry a header noting the code is reference-only. Preserve those headers when editing existing files. New files written during the modernization do not require it.
+CineScope started in 2020 as a small Java app and has since been rebuilt on the Google-recommended stack listed above: Kotlin, Jetpack Compose with Navigation 3, Hilt, Coroutines/Flow, Room 3 and kotlinx.serialization, in layered Gradle modules on AGP 9.
 
 ## Screenshots
 

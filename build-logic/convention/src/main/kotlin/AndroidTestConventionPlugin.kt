@@ -1,8 +1,8 @@
 import com.android.build.api.dsl.TestExtension
-import com.example.android.popularmovies2.buildlogic.TARGET_SDK
-import com.example.android.popularmovies2.buildlogic.configureAndroidCommon
-import com.example.android.popularmovies2.buildlogic.libs
-import com.example.android.popularmovies2.buildlogic.pluginId
+import io.github.tarekbohdima.cinescope.buildlogic.TARGET_SDK
+import io.github.tarekbohdima.cinescope.buildlogic.configureAndroidCommon
+import io.github.tarekbohdima.cinescope.buildlogic.libs
+import io.github.tarekbohdima.cinescope.buildlogic.pluginId
 import org.gradle.api.Plugin
 import org.gradle.api.Project
 import org.gradle.kotlin.dsl.configure

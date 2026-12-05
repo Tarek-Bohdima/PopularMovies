@@ -12,7 +12,7 @@ complexity:
     ignoreAnnotated: ['Composable']
 style:
   MaxLineLength:
-    # Matches ktlint's max_line_length; the Udacity honor-code headers are long comment lines.
+    # Matches ktlint's max_line_length; long KDoc lines are exempt.
     maxLineLength: 100
     excludeCommentStatements: true
   MagicNumber:

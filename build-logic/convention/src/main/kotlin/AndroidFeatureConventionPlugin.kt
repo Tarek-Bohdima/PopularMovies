@@ -1,6 +1,6 @@
-import com.example.android.popularmovies2.buildlogic.library
-import com.example.android.popularmovies2.buildlogic.libs
-import com.example.android.popularmovies2.buildlogic.pluginId
+import io.github.tarekbohdima.cinescope.buildlogic.library
+import io.github.tarekbohdima.cinescope.buildlogic.libs
+import io.github.tarekbohdima.cinescope.buildlogic.pluginId
 import org.gradle.api.Plugin
 import org.gradle.api.Project
 import org.gradle.kotlin.dsl.dependencies
@@ -13,9 +13,9 @@ import org.gradle.kotlin.dsl.project
  */
 class AndroidFeatureConventionPlugin : Plugin<Project> {
     override fun apply(target: Project) = with(target) {
-        pluginManager.apply(libs.pluginId("popularmovies-android-library"))
-        pluginManager.apply(libs.pluginId("popularmovies-android-compose"))
-        pluginManager.apply(libs.pluginId("popularmovies-hilt"))
+        pluginManager.apply(libs.pluginId("cinescope-android-library"))
+        pluginManager.apply(libs.pluginId("cinescope-android-compose"))
+        pluginManager.apply(libs.pluginId("cinescope-hilt"))
         dependencies {
             "implementation"(project(":core:data"))
             "implementation"(project(":core:designsystem"))
