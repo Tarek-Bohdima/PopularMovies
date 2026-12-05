@@ -82,6 +82,7 @@ When an issue's work is done, **before opening the PR**, re-read `CLAUDE.md` and
 ### Branching & commits
 
 - **GitHub Flow.** Short-lived branch off `master` per issue, named `<type>/<issue-number>-<slug>` (e.g. `feat/42-compose-detail-screen`). Squash-merge on green CI.
+- **Stacked PRs:** before merging the base PR, retarget the stacked PR to `master` (`gh pr edit N --base master`), *then* merge the base with `--delete-branch`. Deleting a base branch first makes GitHub auto-close the PR on top, and it can't be reopened once its branch is rebased and force-pushed (this happened with #47, replaced by #48).
 - **Conventional Commits** for commit *and* squash-merge titles: `feat:`, `fix:`, `refactor:`, `chore:`, `docs:`, `test:`, `build:`, `ci:`, `perf:`. Body wraps at 72; references the issue.
 
 ### Tagging & releases
