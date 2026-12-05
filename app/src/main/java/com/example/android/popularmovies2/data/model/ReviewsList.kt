@@ -9,6 +9,4 @@ import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 
 @Serializable
-data class ReviewsList(
-    @SerialName("results") val results: List<Review> = emptyList(),
-)
+data class ReviewsList(@SerialName("results") val results: List<Review> = emptyList())

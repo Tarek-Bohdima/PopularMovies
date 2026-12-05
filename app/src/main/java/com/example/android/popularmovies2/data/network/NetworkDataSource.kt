@@ -15,9 +15,7 @@ import javax.inject.Singleton
 import retrofit2.Retrofit
 
 @Singleton
-class NetworkDataSource @Inject constructor(
-    retrofit: Retrofit,
-) {
+class NetworkDataSource @Inject constructor(retrofit: Retrofit) {
     private val apiKey: String = BuildConfig.TMDB_API_KEY
     private val movieApi: MovieApi = retrofit.create(MovieApi::class.java)
 

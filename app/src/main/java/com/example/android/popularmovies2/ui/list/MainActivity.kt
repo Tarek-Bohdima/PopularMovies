@@ -23,8 +23,8 @@ import com.example.android.popularmovies2.Constants
 import com.example.android.popularmovies2.R
 import com.example.android.popularmovies2.data.model.Movie
 import com.example.android.popularmovies2.databinding.ActivityMainBinding
-import com.example.android.popularmovies2.ui.detail.DetailActivity
 import com.example.android.popularmovies2.ui.applySystemBarInsetsAsPadding
+import com.example.android.popularmovies2.ui.detail.DetailActivity
 import com.example.android.popularmovies2.ui.enableEdgeToEdgeWithDarkStatusBar
 import com.example.android.popularmovies2.ui.offsetContentBelowActionBar
 import dagger.hilt.android.AndroidEntryPoint
@@ -34,7 +34,9 @@ import kotlinx.coroutines.launch
 import timber.log.Timber
 
 @AndroidEntryPoint
-class MainActivity : AppCompatActivity(), MovieAdapter.MovieItemClickListener {
+class MainActivity :
+    AppCompatActivity(),
+    MovieAdapter.MovieItemClickListener {
     private lateinit var activityMainBinding: ActivityMainBinding
     private val mainActivityViewModel: MainViewModel by viewModels()
     private lateinit var adapter: MovieAdapter
@@ -80,7 +82,9 @@ class MainActivity : AppCompatActivity(), MovieAdapter.MovieItemClickListener {
         activityMainBinding.swiperefresh.setOnRefreshListener {
             if (menuItemSelected.isNotEmpty()) {
                 Timber.tag(Constants.TAG)
-                    .d("MainActivity: onCreate() called with: menuItemSelected = [$menuItemSelected]")
+                    .d(
+                        "MainActivity: onCreate() called with: menuItemSelected = [$menuItemSelected]",
+                    )
                 swipeUpdateOperation()
             }
             activityMainBinding.swiperefresh.isRefreshing = false
@@ -96,7 +100,9 @@ class MainActivity : AppCompatActivity(), MovieAdapter.MovieItemClickListener {
     private fun setScreenTitleByMenuSelected(menuItemSelected: String) {
         when (menuItemSelected) {
             POPULAR -> title = POPULAR_MOVIES_TITLE
+
             TOP_RATED -> title = TOP_RATED_MOVIES_TITLE
+
             FAVORITES -> {
                 title = FAVORITES
                 Timber.tag(Constants.TAG).d(
@@ -128,7 +134,9 @@ class MainActivity : AppCompatActivity(), MovieAdapter.MovieItemClickListener {
     override fun onSaveInstanceState(outState: Bundle) {
         super.onSaveInstanceState(outState)
         menuItem?.let { menuItemSelected = it.title.toString() }
-        Timber.tag(Constants.TAG).d("onSaveInstanceState() called with: outState = [$menuItemSelected]")
+        Timber.tag(
+            Constants.TAG,
+        ).d("onSaveInstanceState() called with: outState = [$menuItemSelected]")
         outState.putString(MENU_ITEM_SELECTED, menuItemSelected)
     }
 
@@ -151,42 +159,45 @@ class MainActivity : AppCompatActivity(), MovieAdapter.MovieItemClickListener {
         return true
     }
 
-    override fun onOptionsItemSelected(item: MenuItem): Boolean {
-        return when (item.itemId) {
-            R.id.menu_refresh -> {
-                swipeUpdateOperation()
-                true
-            }
-            R.id.sort_by_popularity -> {
-                menuItem = item
-                Timber.tag(Constants.TAG)
-                    .d("MainActivity: onOptionsItemSelected() called with: item = [$item]")
-                selectMenu(POPULAR)
-                title = POPULAR_MOVIES_TITLE
-                true
-            }
-            R.id.sort_by_rating -> {
-                menuItem = item
-                Timber.tag(Constants.TAG)
-                    .d("MainActivity: onOptionsItemSelected() called with: item = [$item]")
-                selectMenu(TOP_RATED)
-                title = TOP_RATED_MOVIES_TITLE
-                true
-            }
-            R.id.favorites -> {
-                menuItem = item
-                Timber.tag(Constants.TAG)
-                    .d("MainActivity: onOptionsItemSelected() called with: item = [$item]")
-                selectMenu(FAVORITES)
-                title = FAVORITES
-                true
-            }
-            R.id.delete_all_favorites -> {
-                mainActivityViewModel.deleteAllFavoriteMovies()
-                true
-            }
-            else -> super.onOptionsItemSelected(item)
+    override fun onOptionsItemSelected(item: MenuItem): Boolean = when (item.itemId) {
+        R.id.menu_refresh -> {
+            swipeUpdateOperation()
+            true
         }
+
+        R.id.sort_by_popularity -> {
+            menuItem = item
+            Timber.tag(Constants.TAG)
+                .d("MainActivity: onOptionsItemSelected() called with: item = [$item]")
+            selectMenu(POPULAR)
+            title = POPULAR_MOVIES_TITLE
+            true
+        }
+
+        R.id.sort_by_rating -> {
+            menuItem = item
+            Timber.tag(Constants.TAG)
+                .d("MainActivity: onOptionsItemSelected() called with: item = [$item]")
+            selectMenu(TOP_RATED)
+            title = TOP_RATED_MOVIES_TITLE
+            true
+        }
+
+        R.id.favorites -> {
+            menuItem = item
+            Timber.tag(Constants.TAG)
+                .d("MainActivity: onOptionsItemSelected() called with: item = [$item]")
+            selectMenu(FAVORITES)
+            title = FAVORITES
+            true
+        }
+
+        R.id.delete_all_favorites -> {
+            mainActivityViewModel.deleteAllFavoriteMovies()
+            true
+        }
+
+        else -> super.onOptionsItemSelected(item)
     }
 
     private fun selectMenu(newMenu: String) {
@@ -219,11 +230,14 @@ class MainActivity : AppCompatActivity(), MovieAdapter.MovieItemClickListener {
                 mainActivityViewModel.refreshPopular()
                 mainActivityViewModel.popular
             }
+
             TOP_RATED -> {
                 mainActivityViewModel.refreshTopRated()
                 mainActivityViewModel.topRated
             }
+
             FAVORITES -> mainActivityViewModel.favorites
+
             else -> return
         }
         listCollectionJob = lifecycleScope.launch {

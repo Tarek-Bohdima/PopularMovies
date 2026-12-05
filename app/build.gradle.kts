@@ -12,7 +12,11 @@ plugins {
 // Sourced from ~/.gradle/gradle.properties (local) or ORG_GRADLE_PROJECT_myTMDBApiKey (CI).
 // Surrounding double-quotes are required: a String BuildConfigField's value must carry its own
 // quotes (see the variant API block below).
-val myTMDBApiKey: String by project
+val myTMDBApiKey: String = providers.gradleProperty("myTMDBApiKey").orNull
+    ?: throw InvalidUserDataException(
+        "Missing Gradle property 'myTMDBApiKey'. Add myTMDBApiKey=\"<YOUR_TMDB_V3_KEY>\" to " +
+            "~/.gradle/gradle.properties (see README).",
+    )
 
 android {
     namespace = "com.example.android.popularmovies2"
@@ -196,7 +200,11 @@ androidComponents {
     onVariants { variant ->
         variant.buildConfigFields?.put(
             "TMDB_API_KEY",
-            com.android.build.api.variant.BuildConfigField("String", myTMDBApiKey, "TMDb v3 API key"),
+            com.android.build.api.variant.BuildConfigField(
+                "String",
+                myTMDBApiKey,
+                "TMDb v3 API key",
+            ),
         )
     }
 }

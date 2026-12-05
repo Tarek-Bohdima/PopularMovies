@@ -70,12 +70,16 @@ class DetailViewModel @Inject constructor(
     }
 
     fun insertFavoriteMovie(movie: Movie) {
-        Timber.tag(Constants.TAG).d("DetailViewModel: insertFavoriteMovie() called with: movie = [$movie]")
+        Timber.tag(
+            Constants.TAG,
+        ).d("DetailViewModel: insertFavoriteMovie() called with: movie = [$movie]")
         viewModelScope.launch { repository.insertFavoriteMovie(movie) }
     }
 
     fun deleteFavoriteMovie(movie: Movie) {
-        Timber.tag(Constants.TAG).d("DetailViewModel: deleteFavoriteMovie() called with: movie = [$movie]")
+        Timber.tag(
+            Constants.TAG,
+        ).d("DetailViewModel: deleteFavoriteMovie() called with: movie = [$movie]")
         viewModelScope.launch { repository.deleteFavoriteMovie(movie) }
     }
 

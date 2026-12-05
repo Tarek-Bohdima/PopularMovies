@@ -1,5 +1,14 @@
 # Popular Movies
 
+[![CI](https://github.com/Tarek-Bohdima/PopularMovies/actions/workflows/ci.yml/badge.svg?branch=master)](https://github.com/Tarek-Bohdima/PopularMovies/actions/workflows/ci.yml)
+![Kotlin](https://img.shields.io/badge/Kotlin-2.4-7F52FF?logo=kotlin&logoColor=white)
+![minSdk](https://img.shields.io/badge/minSdk-26-34A853?logo=android&logoColor=white)
+![targetSdk](https://img.shields.io/badge/targetSdk-36-34A853?logo=android&logoColor=white)
+![AGP](https://img.shields.io/badge/AGP-9.5-3DDC84?logo=gradle&logoColor=white)
+![Coverage gate](https://img.shields.io/badge/coverage_gate-%E2%89%A560%25_(Kover)-blue)
+![Code style](https://img.shields.io/badge/code_style-ktlint-FF4081)
+![Static analysis](https://img.shields.io/badge/static_analysis-detekt-E00000)
+
 A small Android app that browses popular and top-rated movies from [The Movie DB][tmdb], lets you read reviews and play trailers on the detail screen, and bookmark favorites locally — viewable offline.
 
 > _This product uses the TMDb API but is not endorsed or certified by TMDb._
@@ -32,8 +41,9 @@ Every cross-layer dependency is an interface; the concrete is bound in a Hilt mo
 | Local persistence | Room 3 (`androidx.room3`) with the framework `AndroidSQLiteDriver` — DAO reads return `Flow`, writes are `suspend`; schema exported to `app/schemas/` |
 | Image loading | **Coil** 3.6, hidden behind a `ui.image.ImageLoader` interface |
 | Connectivity | `NetworkMonitor` interface wrapping `ConnectivityManager.NetworkCallback` as `Flow<Boolean>` |
-| Coverage | **Kover** (≥60% line gate via `koverVerify`; run locally — not yet a CI step) |
-| CI | GitHub Actions — wrapper validation, lint, unit tests, debug build on every PR and push to `master` |
+| Coverage | **Kover** — ≥60% line gate (`koverVerify`) enforced in CI |
+| Code quality | **Spotless** + ktlint (`android_studio` style, Compose rules) · **Detekt** (with a baseline for legacy UI code) |
+| CI | GitHub Actions — format, Detekt, lint, unit tests, coverage gate, debug build on every PR and push to `master` |
 | UI (last legacy lane) | XML layouts + DataBinding/ViewBinding + two Activities — Compose + Navigation-Compose migration pending |
 
 ## Architecture
@@ -81,6 +91,8 @@ Then:
 ./gradlew test                  # JVM unit tests
 ./gradlew koverHtmlReport       # coverage HTML at app/build/reports/kover/html/
 ./gradlew koverVerify           # fail if line coverage < 60%
+./gradlew spotlessApply         # auto-format Kotlin + build scripts
+./gradlew detekt                # static analysis
 ```
 
 For the full list of supported tasks, see [CLAUDE.md §5](./CLAUDE.md#5-common-commands).

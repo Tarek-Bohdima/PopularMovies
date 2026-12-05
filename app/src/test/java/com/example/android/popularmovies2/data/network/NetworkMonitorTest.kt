@@ -45,16 +45,17 @@ class NetworkMonitorTest {
     }
 
     @Test
-    fun seed_isFalseWhenActiveNetworkIsInternetButNotValidated() = runTest(UnconfinedTestDispatcher()) {
-        val network: Network = mock()
-        val caps = internetOnlyCaps()
-        whenever(connectivityManager.activeNetwork).thenReturn(network)
-        whenever(connectivityManager.getNetworkCapabilities(network)).thenReturn(caps)
-        val emissions = mutableListOf<Boolean>()
-        val job = launch { monitor().isOnline.toList(emissions) }
-        job.cancel()
-        assertEquals(listOf(false), emissions)
-    }
+    fun seed_isFalseWhenActiveNetworkIsInternetButNotValidated() =
+        runTest(UnconfinedTestDispatcher()) {
+            val network: Network = mock()
+            val caps = internetOnlyCaps()
+            whenever(connectivityManager.activeNetwork).thenReturn(network)
+            whenever(connectivityManager.getNetworkCapabilities(network)).thenReturn(caps)
+            val emissions = mutableListOf<Boolean>()
+            val job = launch { monitor().isOnline.toList(emissions) }
+            job.cancel()
+            assertEquals(listOf(false), emissions)
+        }
 
     @Test
     fun seed_isTrueWhenActiveNetworkIsValidated() = runTest(UnconfinedTestDispatcher()) {

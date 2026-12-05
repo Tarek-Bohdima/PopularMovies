@@ -1,0 +1,20 @@
+# Overrides on top of Detekt's default config (buildUponDefaultConfig = true).
+naming:
+  FunctionNaming:
+    # @Composable functions are PascalCase; JUnit tests may use backticks/underscores.
+    ignoreAnnotated: ['Composable', 'Test']
+complexity:
+  LongParameterList:
+    # Composables routinely take many hoisted-state parameters + Modifier.
+    ignoreAnnotated: ['Composable']
+style:
+  MaxLineLength:
+    # Matches ktlint's max_line_length; the Udacity honor-code headers are long comment lines.
+    maxLineLength: 100
+    excludeCommentStatements: true
+  MagicNumber:
+    ignorePropertyDeclaration: true
+    ignoreCompanionObjectPropertyDeclaration: true
+    excludes: ['**/test/**', '**/androidTest/**']
+  UnusedPrivateMember:
+    ignoreAnnotated: ['Preview']

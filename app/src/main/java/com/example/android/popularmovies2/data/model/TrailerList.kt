@@ -9,6 +9,4 @@ import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 
 @Serializable
-data class TrailerList(
-    @SerialName("results") val results: List<Trailer> = emptyList(),
-)
+data class TrailerList(@SerialName("results") val results: List<Trailer> = emptyList())

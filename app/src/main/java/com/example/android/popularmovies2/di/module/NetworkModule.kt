@@ -36,12 +36,10 @@ object NetworkModule {
 
     @Provides
     @Singleton
-    fun retrofit(
-        okHttpClient: OkHttpClient,
-        converterFactory: Converter.Factory,
-    ): Retrofit = Retrofit.Builder()
-        .client(okHttpClient)
-        .baseUrl(BASE_URL)
-        .addConverterFactory(converterFactory)
-        .build()
+    fun retrofit(okHttpClient: OkHttpClient, converterFactory: Converter.Factory): Retrofit =
+        Retrofit.Builder()
+            .client(okHttpClient)
+            .baseUrl(BASE_URL)
+            .addConverterFactory(converterFactory)
+            .build()
 }

@@ -20,5 +20,4 @@ fun loadBackdrop(imageView: ImageView, url: String?) {
     imageView.imageLoader().load(imageView, url)
 }
 
-private fun ImageView.imageLoader() =
-    (context.applicationContext as ImageLoaderHost).imageLoader
+private fun ImageView.imageLoader() = (context.applicationContext as ImageLoaderHost).imageLoader

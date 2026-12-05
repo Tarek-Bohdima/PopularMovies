@@ -14,9 +14,7 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 
 @Singleton
-class LocalDataSource @Inject constructor(
-    private val movieDao: MovieDao,
-) {
+class LocalDataSource @Inject constructor(private val movieDao: MovieDao) {
     fun getAllMovies(): Flow<List<Movie>> =
         movieDao.getAllMovies().map { list -> list.map(MovieEntity::toDomain) }
 
