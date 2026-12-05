@@ -42,6 +42,7 @@ android {
 dependencies {
     implementation(projects.feature.home)
     implementation(projects.feature.detail)
+    implementation(projects.feature.search)
     implementation(projects.core.designsystem)
     implementation(projects.core.model)
 
@@ -60,6 +61,11 @@ dependencies {
 
     testImplementation(libs.junit)
     testImplementation(projects.core.testing)
+    // The list-detail layout is tested with stand-in screens on Robolectric (AppScaffoldTest).
+    testImplementation(platform(libs.androidx.compose.bom))
+    testImplementation(libs.androidx.compose.ui.test.junit4)
+    testImplementation(libs.robolectric)
+    debugImplementation(libs.androidx.compose.ui.test.manifest)
 
     androidTestImplementation(libs.androidx.test.ext.junit)
     androidTestImplementation(libs.androidx.test.espresso.core)

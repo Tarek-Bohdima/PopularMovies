@@ -33,7 +33,7 @@ internal interface NetworkModule {
     fun bindRatingsNetworkDataSource(impl: OmdbRatingsNetworkDataSource): RatingsNetworkDataSource
 
     companion object {
-        private const val TMDB_BASE_URL = "https://api.themoviedb.org/3/movie/"
+        private const val TMDB_BASE_URL = "https://api.themoviedb.org/3/"
         private const val TMDB_KEY_PARAMETER = "api_key"
         private const val OMDB_BASE_URL = "https://www.omdbapi.com/"
         private const val OMDB_KEY_PARAMETER = "apikey"

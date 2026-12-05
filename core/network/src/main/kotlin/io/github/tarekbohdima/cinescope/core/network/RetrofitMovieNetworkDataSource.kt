@@ -1,6 +1,6 @@
 package io.github.tarekbohdima.cinescope.core.network
 
-import io.github.tarekbohdima.cinescope.core.model.Movie
+import io.github.tarekbohdima.cinescope.core.model.Genre
 import io.github.tarekbohdima.cinescope.core.model.MovieCategory
 import io.github.tarekbohdima.cinescope.core.model.Review
 import io.github.tarekbohdima.cinescope.core.model.Trailer
@@ -11,13 +11,16 @@ import javax.inject.Inject
 internal class RetrofitMovieNetworkDataSource @Inject constructor(private val api: MovieApi) :
     MovieNetworkDataSource {
 
-    // TMDb list endpoints can repeat an entry. Movie ids must be unique downstream (the Compose
-    // grid keys items by movieId and throws on a duplicate key), so drop repeats here, at the
-    // data edge, keeping the first occurrence.
-    override suspend fun movies(category: MovieCategory): List<Movie> =
-        api.getMoviesByPath(category.path).results
-            .map { it.toDomain() }
-            .distinctBy(Movie::movieId)
+    override suspend fun moviePage(category: MovieCategory, page: Int): MoviePage =
+        api.getMovies(category.path, page).toDomain()
+
+    override suspend fun searchPage(query: String, page: Int): MoviePage =
+        api.searchMovies(query, page, includeAdult = false).toDomain()
+
+    override suspend fun genrePage(genreId: Int, page: Int): MoviePage =
+        api.discoverMovies(genreId, page, sortBy = BY_POPULARITY, includeAdult = false).toDomain()
+
+    override suspend fun genres(): List<Genre> = api.getGenres().genres.map { it.toDomain() }
 
     override suspend fun reviews(movieId: Int): List<Review> =
         api.getReviews(movieId).results.map { it.toDomain() }
@@ -27,11 +30,18 @@ internal class RetrofitMovieNetworkDataSource @Inject constructor(private val ap
 
     override suspend fun imdbId(movieId: Int): String? =
         api.getExternalIds(movieId).imdbId?.takeIf { it.isNotBlank() }
+
+    private companion object {
+        const val BY_POPULARITY = "popularity.desc"
+    }
 }
 
-/** TMDb path segment for each list. */
+/** TMDb path for each list, relative to the `/3/` base URL. */
 internal val MovieCategory.path: String
     get() = when (this) {
-        MovieCategory.POPULAR -> "popular"
-        MovieCategory.TOP_RATED -> "top_rated"
+        MovieCategory.TRENDING -> "trending/movie/week"
+        MovieCategory.NOW_PLAYING -> "movie/now_playing"
+        MovieCategory.POPULAR -> "movie/popular"
+        MovieCategory.TOP_RATED -> "movie/top_rated"
+        MovieCategory.UPCOMING -> "movie/upcoming"
     }

@@ -1,9 +1,12 @@
 package io.github.tarekbohdima.cinescope.core.network
 
+import io.github.tarekbohdima.cinescope.core.model.Genre
 import io.github.tarekbohdima.cinescope.core.model.MovieCategory
 import io.github.tarekbohdima.cinescope.core.model.Review
 import io.github.tarekbohdima.cinescope.core.model.Trailer
 import io.github.tarekbohdima.cinescope.core.network.model.ExternalIdsDto
+import io.github.tarekbohdima.cinescope.core.network.model.GenreDto
+import io.github.tarekbohdima.cinescope.core.network.model.GenresList
 import io.github.tarekbohdima.cinescope.core.network.model.MovieDto
 import io.github.tarekbohdima.cinescope.core.network.model.MoviesList
 import io.github.tarekbohdima.cinescope.core.network.model.ReviewDto
@@ -21,34 +24,76 @@ class RetrofitMovieNetworkDataSourceTest {
     private val dataSource = RetrofitMovieNetworkDataSource(api)
 
     @Test
-    fun movies_requestsTheCategoryPathAndMapsToDomain() = runTest {
-        whenever(api.getMoviesByPath("popular")).thenReturn(MoviesList(listOf(sampleDto(1))))
-        whenever(api.getMoviesByPath("top_rated")).thenReturn(MoviesList(listOf(sampleDto(3))))
+    fun moviePage_requestsTheCategoryPathAndMapsToDomain() = runTest {
+        whenever(api.getMovies("movie/popular", 2))
+            .thenReturn(MoviesList(listOf(sampleDto(1)), page = 2, totalPages = 9))
+        whenever(api.getMovies("movie/top_rated", 1)).thenReturn(MoviesList(listOf(sampleDto(3))))
 
-        val popular = dataSource.movies(MovieCategory.POPULAR)
-        assertEquals(listOf(1), popular.map { it.movieId })
-        assertEquals("title-1", popular[0].originalTitle)
-        assertEquals(false, popular[0].isFavorite)
-        assertEquals(listOf(3), dataSource.movies(MovieCategory.TOP_RATED).map { it.movieId })
+        val popular = dataSource.moviePage(MovieCategory.POPULAR, page = 2)
+        assertEquals(listOf(1), popular.movies.map { it.movieId })
+        assertEquals("title-1", popular.movies[0].originalTitle)
+        assertEquals(false, popular.movies[0].isFavorite)
+        assertEquals(listOf(28, 12), popular.movies[0].genreIds)
+        assertEquals(2, popular.page)
+        assertEquals(9, popular.totalPages)
+        assertEquals(
+            listOf(3),
+            dataSource.moviePage(MovieCategory.TOP_RATED, 1).movies.map { it.movieId },
+        )
     }
 
     @Test
-    fun movies_fillsMissingFieldsWithDefaults() = runTest {
-        whenever(
-            api.getMoviesByPath("popular"),
-        ).thenReturn(MoviesList(listOf(MovieDto(tmdbId = 5))))
-        val movie = dataSource.movies(MovieCategory.POPULAR).single()
+    fun everyCategory_hasATmdbPath() {
+        assertEquals(
+            listOf(
+                "trending/movie/week",
+                "movie/now_playing",
+                "movie/popular",
+                "movie/top_rated",
+                "movie/upcoming",
+            ),
+            MovieCategory.entries.map { it.path },
+        )
+    }
+
+    @Test
+    fun moviePage_fillsMissingFieldsWithDefaults() = runTest {
+        whenever(api.getMovies("movie/popular", 1)).thenReturn(MoviesList(listOf(MovieDto(5))))
+        val movie = dataSource.moviePage(MovieCategory.POPULAR, 1).movies.single()
         assertEquals("", movie.originalTitle)
         assertEquals(0.0, movie.voteAverage, 0.0)
+        assertEquals(emptyList<Int>(), movie.genreIds)
     }
 
     @Test
-    fun movies_dropsDuplicateIdsKeepingFirst() = runTest {
+    fun moviePage_dropsDuplicateIdsKeepingFirst() = runTest {
         val dtos = listOf(sampleDto(1), sampleDto(2), sampleDto(1).copy(originalTitle = "dup"))
-        whenever(api.getMoviesByPath("popular")).thenReturn(MoviesList(dtos))
-        val movies = dataSource.movies(MovieCategory.POPULAR)
+        whenever(api.getMovies("movie/popular", 1)).thenReturn(MoviesList(dtos))
+        val movies = dataSource.moviePage(MovieCategory.POPULAR, 1).movies
         assertEquals(listOf(1, 2), movies.map { it.movieId })
         assertEquals("title-1", movies[0].originalTitle)
+    }
+
+    @Test
+    fun searchPage_searchesWithoutAdultTitles() = runTest {
+        whenever(api.searchMovies("dune", 1, includeAdult = false))
+            .thenReturn(MoviesList(listOf(sampleDto(4)), totalPages = 3))
+        val page = dataSource.searchPage("dune", 1)
+        assertEquals(listOf(4), page.movies.map { it.movieId })
+        assertEquals(3, page.totalPages)
+    }
+
+    @Test
+    fun genrePage_discoversByPopularity() = runTest {
+        whenever(api.discoverMovies(28, 2, "popularity.desc", includeAdult = false))
+            .thenReturn(MoviesList(listOf(sampleDto(6)), page = 2))
+        assertEquals(listOf(6), dataSource.genrePage(28, 2).movies.map { it.movieId })
+    }
+
+    @Test
+    fun genres_mapToDomain() = runTest {
+        whenever(api.getGenres()).thenReturn(GenresList(listOf(GenreDto(28, "Action"))))
+        assertEquals(listOf(Genre(28, "Action")), dataSource.genres())
     }
 
     @Test
@@ -95,5 +140,6 @@ class RetrofitMovieNetworkDataSourceTest {
         overview = "overview $id",
         voteAverage = 7.5,
         releaseDate = "2024-01-0$id",
+        genreIds = listOf(28, 12),
     )
 }

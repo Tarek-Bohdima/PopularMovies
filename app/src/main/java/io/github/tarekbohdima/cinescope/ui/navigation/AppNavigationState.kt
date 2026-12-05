@@ -25,13 +25,22 @@ class AppNavigationState internal constructor(
     var current: TopLevelDestination by mutableStateOf(current)
         private set
 
+    /** The tabs whose stacks NavDisplay renders, bottom to top: Home, then the current tab. */
+    val visibleTabs: List<TopLevelDestination>
+        get() = listOfNotNull(
+            TopLevelDestination.HOME,
+            current.takeIf {
+                it !=
+                    TopLevelDestination.HOME
+            },
+        )
+
     /** What NavDisplay renders, bottom to top. */
     val backStack: List<Route>
-        get() = if (current == TopLevelDestination.HOME) {
-            stacks.getValue(TopLevelDestination.HOME)
-        } else {
-            stacks.getValue(TopLevelDestination.HOME) + stacks.getValue(current)
-        }
+        get() = visibleTabs.flatMap { stacks.getValue(it) }
+
+    /** One tab's own back stack, root first, whether or not it is on screen. */
+    fun stack(tab: TopLevelDestination): List<Route> = stacks.getValue(tab)
 
     /** Switches tab; selecting the current tab again pops it to its root. */
     fun select(destination: TopLevelDestination) {

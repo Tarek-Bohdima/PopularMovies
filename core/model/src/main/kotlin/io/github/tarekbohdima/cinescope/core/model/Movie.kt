@@ -11,6 +11,8 @@ import kotlinx.parcelize.Parcelize
  * `movieId` is TMDb's id (the API's `"id"` field). It is **not** a Room primary key —
  * the favorites table has its own auto-generated primary key plus a unique `tmdb_id`
  * column.
+ *
+ * [genreIds] are TMDb genre ids (see [Genre]); only network results carry them, favorites don't.
  */
 @Parcelize
 data class Movie(
@@ -22,4 +24,5 @@ data class Movie(
     val voteAverage: Double,
     val releaseDate: String,
     val isFavorite: Boolean = false,
+    val genreIds: List<Int> = emptyList(),
 ) : Parcelable

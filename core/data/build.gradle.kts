@@ -1,5 +1,5 @@
-// The data layer's public face: the MovieRepository, FavoritesRepository, RatingsRepository and
-// NetworkMonitor interfaces. Implementations are internal and bound by Hilt; :core:network and
+// The data layer's public face: the MovieRepository (incl. paged lists), FavoritesRepository,
+// RatingsRepository and NetworkMonitor interfaces. Implementations are internal and bound by Hilt; :core:network and
 // :core:database are implementation details that consumers can't see.
 plugins {
     alias(libs.plugins.cinescope.android.library)
@@ -15,6 +15,9 @@ dependencies {
     implementation(projects.core.network)
     implementation(projects.core.database)
     api(libs.kotlinx.coroutines.android)
+    // Paged lists (MovieRepository exposes Flow<PagingData<Movie>>).
+    api(libs.androidx.paging.common)
     implementation(libs.timber)
     testImplementation(projects.core.testing)
+    testImplementation(libs.androidx.paging.testing)
 }

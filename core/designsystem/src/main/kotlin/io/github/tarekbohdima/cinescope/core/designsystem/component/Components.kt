@@ -275,6 +275,10 @@ object CineScopeIcons {
     @DrawableRes val Favorite: Int = R.drawable.ic_favorite_full
 
     @DrawableRes val FavoriteBorder: Int = R.drawable.ic_favorite_empty
+
+    @DrawableRes val Search: Int = R.drawable.ic_search
+
+    @DrawableRes val Close: Int = R.drawable.ic_close
 }
 
 /** The top bar's "up" arrow. */

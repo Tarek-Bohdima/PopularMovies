@@ -16,4 +16,5 @@ internal data class MovieDto(
     @SerialName("overview") val overview: String? = null,
     @SerialName("vote_average") val voteAverage: Double? = null,
     @SerialName("release_date") val releaseDate: String? = null,
+    @SerialName("genre_ids") val genreIds: List<Int> = emptyList(),
 )
