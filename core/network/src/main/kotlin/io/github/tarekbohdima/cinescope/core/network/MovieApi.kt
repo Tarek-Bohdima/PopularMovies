@@ -1,5 +1,6 @@
 package io.github.tarekbohdima.cinescope.core.network
 
+import io.github.tarekbohdima.cinescope.core.network.model.ExternalIdsDto
 import io.github.tarekbohdima.cinescope.core.network.model.MoviesList
 import io.github.tarekbohdima.cinescope.core.network.model.ReviewsList
 import io.github.tarekbohdima.cinescope.core.network.model.TrailerList
@@ -16,4 +17,7 @@ internal interface MovieApi {
 
     @GET("{id}/videos")
     suspend fun getTrailers(@Path("id") movieId: Int): TrailerList
+
+    @GET("{id}/external_ids")
+    suspend fun getExternalIds(@Path("id") movieId: Int): ExternalIdsDto
 }

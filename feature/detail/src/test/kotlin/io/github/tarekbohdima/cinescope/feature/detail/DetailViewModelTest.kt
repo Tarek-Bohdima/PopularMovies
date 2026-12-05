@@ -2,6 +2,10 @@ package io.github.tarekbohdima.cinescope.feature.detail
 
 import io.github.tarekbohdima.cinescope.core.data.FavoritesRepository
 import io.github.tarekbohdima.cinescope.core.data.MovieRepository
+import io.github.tarekbohdima.cinescope.core.data.RatingsRepository
+import io.github.tarekbohdima.cinescope.core.model.MovieRatings
+import io.github.tarekbohdima.cinescope.core.model.Rating
+import io.github.tarekbohdima.cinescope.core.model.RatingSource
 import io.github.tarekbohdima.cinescope.core.model.Review
 import io.github.tarekbohdima.cinescope.core.model.Trailer
 import io.github.tarekbohdima.cinescope.core.testing.MainDispatcherRule
@@ -30,6 +34,7 @@ class DetailViewModelTest {
 
     private val movieRepository = mock<MovieRepository>()
     private val favoritesRepository = mock<FavoritesRepository>()
+    private val ratingsRepository = mock<RatingsRepository>()
     private val seedMovie = sampleMovie(42)
     private val movieId = seedMovie.movieId
     private val isFavorite = MutableStateFlow(false)
@@ -39,9 +44,11 @@ class DetailViewModelTest {
         whenever(favoritesRepository.isFavorite(movieId)).thenReturn(isFavorite)
         whenever(movieRepository.reviews(movieId)).thenReturn(emptyList())
         whenever(movieRepository.trailers(movieId)).thenReturn(emptyList())
+        whenever(ratingsRepository.ratings(seedMovie)).thenReturn(MovieRatings())
     }
 
-    private fun newViewModel() = DetailViewModel(seedMovie, movieRepository, favoritesRepository)
+    private fun newViewModel() =
+        DetailViewModel(seedMovie, movieRepository, favoritesRepository, ratingsRepository)
 
     private fun TestScope.collect(vm: DetailViewModel) {
         backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { vm.uiState.collect {} }
@@ -66,6 +73,15 @@ class DetailViewModelTest {
         assertEquals(seedMovie, vm.uiState.value.movie)
         assertEquals(reviews, vm.uiState.value.reviews)
         assertEquals(trailers, vm.uiState.value.trailers)
+    }
+
+    @Test
+    fun uiState_carriesRatings() = runTest(UnconfinedTestDispatcher()) {
+        val ratings = MovieRatings(listOf(Rating(RatingSource.IMDB, "8.8/10", 88)), "https://rt")
+        whenever(ratingsRepository.ratings(seedMovie)).thenReturn(ratings)
+        val vm = newViewModel()
+        collect(vm)
+        assertEquals(ratings, vm.uiState.value.ratings)
     }
 
     @Test

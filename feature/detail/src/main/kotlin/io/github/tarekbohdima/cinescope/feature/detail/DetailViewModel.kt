@@ -8,7 +8,9 @@ import dagger.assisted.AssistedInject
 import dagger.hilt.android.lifecycle.HiltViewModel
 import io.github.tarekbohdima.cinescope.core.data.FavoritesRepository
 import io.github.tarekbohdima.cinescope.core.data.MovieRepository
+import io.github.tarekbohdima.cinescope.core.data.RatingsRepository
 import io.github.tarekbohdima.cinescope.core.model.Movie
+import io.github.tarekbohdima.cinescope.core.model.MovieRatings
 import io.github.tarekbohdima.cinescope.core.model.Review
 import io.github.tarekbohdima.cinescope.core.model.Trailer
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -28,6 +30,7 @@ class DetailViewModel @AssistedInject constructor(
     @Assisted private val movie: Movie,
     private val movieRepository: MovieRepository,
     private val favoritesRepository: FavoritesRepository,
+    private val ratingsRepository: RatingsRepository,
 ) : ViewModel() {
 
     @AssistedFactory
@@ -37,16 +40,19 @@ class DetailViewModel @AssistedInject constructor(
 
     private val reviews = MutableStateFlow<List<Review>>(emptyList())
     private val trailers = MutableStateFlow<List<Trailer>>(emptyList())
+    private val ratings = MutableStateFlow(MovieRatings())
 
     val uiState: StateFlow<DetailUiState> = combine(
         reviews,
         trailers,
+        ratings,
         favoritesRepository.isFavorite(movie.movieId),
-    ) { reviews, trailers, isFavorite ->
+    ) { reviews, trailers, ratings, isFavorite ->
         DetailUiState(
             movie = movie,
             reviews = reviews,
             trailers = trailers,
+            ratings = ratings,
             isFavorite = isFavorite,
         )
     }.stateIn(
@@ -65,6 +71,10 @@ class DetailViewModel @AssistedInject constructor(
             runCatching { movieRepository.trailers(movie.movieId) }
                 .onSuccess { trailers.value = it }
                 .onFailure { Timber.w(it, "Fetching trailers failed") }
+        }
+        viewModelScope.launch {
+            // The repository already degrades to cached or TMDb-only ratings on network errors.
+            ratings.value = ratingsRepository.ratings(movie)
         }
     }
 
@@ -89,5 +99,6 @@ data class DetailUiState(
     val movie: Movie,
     val reviews: List<Review> = emptyList(),
     val trailers: List<Trailer> = emptyList(),
+    val ratings: MovieRatings = MovieRatings(),
     val isFavorite: Boolean = false,
 )

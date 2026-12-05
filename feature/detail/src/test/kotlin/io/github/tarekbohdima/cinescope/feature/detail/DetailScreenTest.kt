@@ -12,6 +12,9 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollToNode
 import io.github.tarekbohdima.cinescope.core.designsystem.theme.CineScopeTheme
+import io.github.tarekbohdima.cinescope.core.model.MovieRatings
+import io.github.tarekbohdima.cinescope.core.model.Rating
+import io.github.tarekbohdima.cinescope.core.model.RatingSource
 import io.github.tarekbohdima.cinescope.core.model.Review
 import io.github.tarekbohdima.cinescope.core.model.Trailer
 import io.github.tarekbohdima.cinescope.core.testing.sampleMovie
@@ -32,6 +35,7 @@ class DetailScreenTest {
     private var navigatedUp = 0
     private var toggled = 0
     private var trailerClicked: Trailer? = null
+    private var openedUrl: String? = null
 
     private fun setScreen(uiState: DetailUiState) {
         composeRule.setContent {
@@ -41,6 +45,7 @@ class DetailScreenTest {
                     onNavigateUp = { navigatedUp++ },
                     onToggleFavorite = { toggled++ },
                     onTrailerClick = { trailerClicked = it },
+                    onOpenUrl = { openedUrl = it },
                 )
             }
         }
@@ -50,10 +55,56 @@ class DetailScreenTest {
     fun showsMovieDetails() {
         setScreen(DetailUiState(movie = movie))
         composeRule.onNodeWithText(movie.releaseDate).assertIsDisplayed()
-        composeRule.onNodeWithText(movie.voteAverage.toString()).assertIsDisplayed()
         composeRule.onNodeWithText(movie.overview).assertIsDisplayed()
         composeRule.onNodeWithText("Reviews").assertDoesNotExist()
         composeRule.onNodeWithText("Trailers").assertDoesNotExist()
+        composeRule.onNodeWithText("Ratings").assertDoesNotExist()
+    }
+
+    @Test
+    fun ratings_showOneCardPerSourceWithTheAttribution() {
+        val ratings = MovieRatings(
+            listOf(
+                Rating(RatingSource.IMDB, "8.8/10", 88),
+                Rating(RatingSource.METACRITIC, "74/100", 74),
+                Rating(RatingSource.TMDB, "7.5/10", 75),
+            ),
+        )
+        setScreen(DetailUiState(movie = movie, ratings = ratings))
+        composeRule.onNodeWithTag(DetailTestTags.ratingCard(RatingSource.IMDB)).assertIsDisplayed()
+        composeRule.onNodeWithText("8.8/10").assertIsDisplayed()
+        composeRule.onNodeWithText("74/100").assertIsDisplayed()
+        composeRule.onNodeWithTag(DetailTestTags.LIST)
+            .performScrollToNode(hasText("External ratings from OMDb"))
+        composeRule.onNodeWithText("External ratings from OMDb").assertIsDisplayed()
+        composeRule.onNodeWithTag(DetailTestTags.ROTTEN_TOMATOES_LINK).assertDoesNotExist()
+    }
+
+    @Test
+    fun ratings_tmdbOnlyHasNoOmdbAttribution() {
+        val ratings = MovieRatings(listOf(Rating(RatingSource.TMDB, "7.5/10", 75)))
+        setScreen(DetailUiState(movie = movie, ratings = ratings))
+        composeRule.onNodeWithText("7.5/10").assertIsDisplayed()
+        composeRule.onNodeWithText("External ratings from OMDb").assertDoesNotExist()
+    }
+
+    @Test
+    fun rottenTomatoesLink_opensThePage() {
+        val url = "https://www.rottentomatoes.com/m/inception/"
+        setScreen(DetailUiState(movie = movie, ratings = MovieRatings(rottenTomatoesUrl = url)))
+        composeRule.onNodeWithTag(DetailTestTags.ROTTEN_TOMATOES_LINK).performClick()
+        assertEquals(url, openedUrl)
+    }
+
+    @Test
+    fun rottenTomatoesScore_replacesTheLink() {
+        val ratings = MovieRatings(
+            listOf(Rating(RatingSource.ROTTEN_TOMATOES, "87%", 87)),
+            rottenTomatoesUrl = "https://rt",
+        )
+        setScreen(DetailUiState(movie = movie, ratings = ratings))
+        composeRule.onNodeWithText("87%").assertIsDisplayed()
+        composeRule.onNodeWithTag(DetailTestTags.ROTTEN_TOMATOES_LINK).assertDoesNotExist()
     }
 
     @Test

@@ -1,5 +1,6 @@
-// Favorites in Room 3. Exposes only the FavoritesLocalDataSource interface; the entity, DAO,
-// database and Room implementation are internal to this module.
+// Favorites and the ratings cache in Room 3. Exposes only the FavoritesLocalDataSource and
+// RatingsLocalDataSource interfaces; entities, DAOs, the database and Room implementations are
+// internal to this module.
 plugins {
     alias(libs.plugins.cinescope.android.library)
     alias(libs.plugins.cinescope.android.room)

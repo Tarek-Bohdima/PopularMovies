@@ -1,5 +1,6 @@
 package io.github.tarekbohdima.cinescope.core.network
 
+import okhttp3.HttpUrl
 import okhttp3.Interceptor
 import okhttp3.Protocol
 import okhttp3.Request
@@ -16,7 +17,26 @@ import org.mockito.kotlin.whenever
 class ApiKeyInterceptorTest {
     @Test
     fun addsApiKeyQueryParameterAndKeepsTheRest() {
-        val original = Request.Builder().url("https://example.test/3/movie/popular?page=2").build()
+        val url =
+            intercept(
+                ApiKeyInterceptor("api_key", "secret"),
+                "https://example.test/3/movie/popular?page=2",
+            )
+        assertEquals("secret", url.queryParameter("api_key"))
+        assertEquals("2", url.queryParameter("page"))
+        assertEquals("/3/movie/popular", url.encodedPath)
+    }
+
+    @Test
+    fun usesTheGivenParameterName() {
+        val url = intercept(ApiKeyInterceptor("apikey", "omdb"), "https://example.test/?i=tt1")
+        assertEquals("omdb", url.queryParameter("apikey"))
+        assertEquals(null, url.queryParameter("api_key"))
+        assertEquals("tt1", url.queryParameter("i"))
+    }
+
+    private fun intercept(interceptor: ApiKeyInterceptor, requestUrl: String): HttpUrl {
+        val original = Request.Builder().url(requestUrl).build()
         val captor = argumentCaptor<Request>()
         val chain = mock<Interceptor.Chain> {
             on { request() } doAnswer { original }
@@ -30,12 +50,9 @@ class ApiKeyInterceptorTest {
                 .build()
         }
 
-        ApiKeyInterceptor("secret").intercept(chain)
+        interceptor.intercept(chain)
 
         verify(chain).proceed(captor.capture())
-        val url = captor.firstValue.url
-        assertEquals("secret", url.queryParameter("api_key"))
-        assertEquals("2", url.queryParameter("page"))
-        assertEquals("/3/movie/popular", url.encodedPath)
+        return captor.firstValue.url
     }
 }

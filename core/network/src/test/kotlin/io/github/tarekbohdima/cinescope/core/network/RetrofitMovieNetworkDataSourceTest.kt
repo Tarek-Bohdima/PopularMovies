@@ -3,6 +3,7 @@ package io.github.tarekbohdima.cinescope.core.network
 import io.github.tarekbohdima.cinescope.core.model.MovieCategory
 import io.github.tarekbohdima.cinescope.core.model.Review
 import io.github.tarekbohdima.cinescope.core.model.Trailer
+import io.github.tarekbohdima.cinescope.core.network.model.ExternalIdsDto
 import io.github.tarekbohdima.cinescope.core.network.model.MovieDto
 import io.github.tarekbohdima.cinescope.core.network.model.MoviesList
 import io.github.tarekbohdima.cinescope.core.network.model.ReviewDto
@@ -70,6 +71,20 @@ class RetrofitMovieNetworkDataSourceTest {
             listOf(Trailer(trailerId = "t1", key = "k1", name = "Trailer")),
             dataSource.trailers(42),
         )
+    }
+
+    @Test
+    fun imdbId_returnsTmdbsExternalId() = runTest {
+        whenever(api.getExternalIds(42)).thenReturn(ExternalIdsDto(imdbId = "tt1375666"))
+        assertEquals("tt1375666", dataSource.imdbId(42))
+    }
+
+    @Test
+    fun imdbId_isNullWhenMissingOrBlank() = runTest {
+        whenever(api.getExternalIds(1)).thenReturn(ExternalIdsDto(imdbId = null))
+        whenever(api.getExternalIds(2)).thenReturn(ExternalIdsDto(imdbId = ""))
+        assertEquals(null, dataSource.imdbId(1))
+        assertEquals(null, dataSource.imdbId(2))
     }
 
     private fun sampleDto(id: Int) = MovieDto(

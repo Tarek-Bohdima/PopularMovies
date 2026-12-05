@@ -3,6 +3,7 @@ package io.github.tarekbohdima.cinescope.feature.detail
 import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -22,6 +23,8 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.material3.AssistChip
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -30,6 +33,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconToggleButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedCard
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
@@ -44,6 +48,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -63,8 +68,12 @@ import io.github.tarekbohdima.cinescope.core.designsystem.component.MovieImage
 import io.github.tarekbohdima.cinescope.core.designsystem.component.TmdbImages
 import io.github.tarekbohdima.cinescope.core.designsystem.theme.CineScopeTheme
 import io.github.tarekbohdima.cinescope.core.model.Movie
+import io.github.tarekbohdima.cinescope.core.model.MovieRatings
+import io.github.tarekbohdima.cinescope.core.model.Rating
+import io.github.tarekbohdima.cinescope.core.model.RatingSource
 import io.github.tarekbohdima.cinescope.core.model.Review
 import io.github.tarekbohdima.cinescope.core.model.Trailer
+import timber.log.Timber
 
 private const val BACKDROP_ASPECT_RATIO = 16f / 9f
 private const val POSTER_ASPECT_RATIO = 400f / 576f
@@ -72,6 +81,11 @@ private val PosterHeight = 185.dp
 private val MaxBackdropHeight = 240.dp
 private const val COLLAPSED_REVIEW_LINES = 2
 private const val EXPANDED_ICON_ROTATION = 180f
+private const val HIGH_SCORE = 70
+private const val MIXED_SCORE = 50
+private val HighScoreColor = Color(0xFF66BB6A)
+private val MixedScoreColor = Color(0xFFFFCA28)
+private val LowScoreColor = Color(0xFFEF5350)
 
 /** Stateful entry point: creates this movie's [DetailViewModel] and renders [DetailScreen]. */
 @Composable
@@ -83,11 +97,16 @@ fun DetailRoute(movie: Movie, onNavigateUp: () -> Unit, modifier: Modifier = Mod
     )
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val trailerLauncher = rememberTrailerLauncher()
+    val uriHandler = LocalUriHandler.current
     DetailScreen(
         uiState = uiState,
         onNavigateUp = onNavigateUp,
         onToggleFavorite = viewModel::toggleFavorite,
         onTrailerClick = { trailer -> trailer.key?.let(trailerLauncher::launch) },
+        onOpenUrl = { url ->
+            // No browser installed (or the URL is rejected): log instead of crashing.
+            runCatching { uriHandler.openUri(url) }.onFailure { Timber.w(it, "Can't open %s", url) }
+        },
         modifier = modifier,
     )
 }
@@ -100,6 +119,7 @@ fun DetailScreen(
     onToggleFavorite: () -> Unit,
     onTrailerClick: (Trailer) -> Unit,
     modifier: Modifier = Modifier,
+    onOpenUrl: (String) -> Unit = {},
 ) {
     Scaffold(
         modifier = modifier,
@@ -123,6 +143,9 @@ fun DetailScreen(
                     isFavorite = uiState.isFavorite,
                     onToggleFavorite = onToggleFavorite,
                 )
+            }
+            if (uiState.ratings.ratings.isNotEmpty() || uiState.ratings.rottenTomatoesUrl != null) {
+                item(key = "ratings") { RatingsSection(uiState.ratings, onOpenUrl) }
             }
             item(key = "overview") { Overview(uiState.movie.overview) }
             if (uiState.reviews.isNotEmpty()) {
@@ -227,18 +250,11 @@ private fun TitleBlock(
             maxLines = 2,
             overflow = TextOverflow.Ellipsis,
         )
-        Text(movie.releaseDate, style = MaterialTheme.typography.bodyMedium)
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Image(
-                painter = painterResource(R.drawable.ic_star),
-                contentDescription = stringResource(R.string.rating),
-            )
             Text(
-                text = movie.voteAverage.toString(),
+                text = movie.releaseDate,
                 style = MaterialTheme.typography.bodyMedium,
-                modifier = Modifier
-                    .padding(start = 4.dp)
-                    .weight(1f),
+                modifier = Modifier.weight(1f),
             )
             FavoriteButton(isFavorite = isFavorite, onToggle = onToggleFavorite)
         }
@@ -260,6 +276,89 @@ private fun FavoriteButton(isFavorite: Boolean, onToggle: () -> Unit) {
             contentDescription = stringResource(R.string.like_unlike),
         )
     }
+}
+
+/**
+ * One card per source, then a link to Rotten Tomatoes when OMDb only gave its page (it no longer
+ * returns Tomatometer scores), then the OMDb attribution its terms ask for.
+ */
+@Composable
+private fun RatingsSection(ratings: MovieRatings, onOpenUrl: (String) -> Unit) {
+    Column(Modifier.padding(start = 8.dp, end = 8.dp, top = 32.dp)) {
+        Text(
+            text = stringResource(R.string.ratings_title),
+            style = MaterialTheme.typography.titleMedium,
+            fontWeight = FontWeight.Bold,
+        )
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .horizontalScroll(rememberScrollState())
+                .padding(top = 8.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            ratings.ratings.forEach { RatingCard(it) }
+            val rottenTomatoesUrl = ratings.rottenTomatoesUrl
+            if (rottenTomatoesUrl != null &&
+                ratings.ratings.none { it.source == RatingSource.ROTTEN_TOMATOES }
+            ) {
+                AssistChip(
+                    onClick = { onOpenUrl(rottenTomatoesUrl) },
+                    label = { Text(stringResource(R.string.rotten_tomatoes_link)) },
+                    trailingIcon = {
+                        Icon(painterResource(R.drawable.ic_open_in_new), contentDescription = null)
+                    },
+                    modifier = Modifier.testTag(DetailTestTags.ROTTEN_TOMATOES_LINK),
+                )
+            }
+        }
+        if (ratings.ratings.any { it.source != RatingSource.TMDB } ||
+            ratings.rottenTomatoesUrl != null
+        ) {
+            Text(
+                text = stringResource(R.string.ratings_attribution),
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(top = 4.dp),
+            )
+        }
+    }
+}
+
+@Composable
+private fun RatingCard(rating: Rating) {
+    OutlinedCard(Modifier.testTag(DetailTestTags.ratingCard(rating.source))) {
+        Column(
+            modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
+            Text(
+                text = stringResource(rating.source.label),
+                style = MaterialTheme.typography.labelMedium,
+            )
+            Text(
+                text = rating.value,
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.Bold,
+                color = scoreColor(rating.score),
+            )
+        }
+    }
+}
+
+private val RatingSource.label: Int
+    get() = when (this) {
+        RatingSource.IMDB -> R.string.rating_source_imdb
+        RatingSource.ROTTEN_TOMATOES -> R.string.rating_source_rotten_tomatoes
+        RatingSource.METACRITIC -> R.string.rating_source_metacritic
+        RatingSource.TMDB -> R.string.rating_source_tmdb
+    }
+
+private fun scoreColor(score: Int): Color = when {
+    score >= HIGH_SCORE -> HighScoreColor
+    score >= MIXED_SCORE -> MixedScoreColor
+    else -> LowScoreColor
 }
 
 @Composable
@@ -361,6 +460,9 @@ object DetailTestTags {
     const val LIST = "detail_list"
     const val FAVORITE = "favorite_toggle"
     const val REVIEW_TEXT = "review_text"
+    const val ROTTEN_TOMATOES_LINK = "rotten_tomatoes_link"
+
+    fun ratingCard(source: RatingSource) = "rating_${source.name}"
 }
 
 @Preview
@@ -386,6 +488,14 @@ private fun DetailScreenPreview() {
                     ),
                 ),
                 trailers = listOf(Trailer(trailerId = "t1", key = "k", name = "Final Trailer")),
+                ratings = MovieRatings(
+                    ratings = listOf(
+                        Rating(RatingSource.IMDB, "8.1/10", 81),
+                        Rating(RatingSource.METACRITIC, "58/100", 58),
+                        Rating(RatingSource.TMDB, "7.6/10", 76),
+                    ),
+                    rottenTomatoesUrl = "https://www.rottentomatoes.com/m/example",
+                ),
                 isFavorite = true,
             ),
             onNavigateUp = {},

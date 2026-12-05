@@ -47,6 +47,17 @@ jobs:
           fi
           echo "ORG_GRADLE_PROJECT_myTMDBApiKey=\"${TMDB_API_KEY}\"" >> "$GITHUB_ENV"
 
+      - name: Export OMDb key as Gradle property
+        # Same as the TMDb key: passed verbatim as a String BuildConfigField, so add the quotes.
+        env:
+          OMDB_API_KEY: ${{ secrets.OMDB_API_KEY }}
+        run: |
+          if [ -z "${OMDB_API_KEY}" ]; then
+            echo "::error::OMDB_API_KEY secret is not set. Add it under repo Settings → Secrets and variables → Actions."
+            exit 1
+          fi
+          echo "ORG_GRADLE_PROJECT_myOmdbApiKey=\"${OMDB_API_KEY}\"" >> "$GITHUB_ENV"
+
       - name: Format (Spotless / ktlint)
         run: ./gradlew spotlessCheck --stacktrace
 
