@@ -1,0 +1,33 @@
+Copyright (c) 2020-2026 Tarek Bohdima. All rights reserved.
+
+This repository and everything in it (source code, build scripts,
+resources, images, screenshots and documentation) are proprietary.
+
+NO LICENSE IS GRANTED. You may not use, copy, modify, merge, publish,
+distribute, sublicense, sell, compile, run, or create derivative works
+of any part of this repository, in whole or in part, for any purpose,
+commercial or non-commercial, without the prior written permission of
+the copyright holder.
+
+The source is publicly visible for reference only. Being able to read
+it does not grant any right to use it. The only exception is what the
+GitHub Terms of Service require for public repositories: other GitHub
+users may view this repository and fork it on GitHub. That permission
+covers GitHub's own features only. It grants no other right, including
+the right to use, run, modify or redistribute the code.
+
+This project began as a submission to the Udacity Android Developer
+Nanodegree. Submitting any part of it as your own work violates the
+Udacity Honor Code.
+
+Third-party libraries, fonts and data used by this project (including
+content from The Movie Database (TMDb)) belong to their respective
+owners and are governed by their own licenses and terms.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS
+OR IMPLIED. IN NO EVENT SHALL THE COPYRIGHT HOLDER BE LIABLE FOR ANY
+CLAIM, DAMAGES OR OTHER LIABILITY ARISING FROM OR IN CONNECTION WITH
+THE SOFTWARE.
+
+For permission requests, contact the copyright holder through GitHub:
+https://github.com/Tarek-Bohdima

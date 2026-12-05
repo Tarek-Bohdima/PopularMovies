@@ -8,7 +8,9 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## 1. Project context
 
-Android app — Udacity Android Developer Nanodegree "Popular Movies" Stage 2 submission. Browses popular/top-rated movies from TMDb, plus a local "favorites" collection with trailers and reviews on the detail screen. Every legacy source file carries an Udacity-honor-code header stating the code is reference-only; preserve that header on edits to existing files. New files may use a simpler license header or none.
+Android app — Udacity Android Developer Nanodegree "Popular Movies" Stage 2 submission. Browses popular/top-rated movies from TMDb, plus a local "favorites" collection with trailers and reviews on the detail screen. Every legacy source file carries an Udacity-honor-code header stating the code is reference-only; preserve that header on edits to existing files. New files may use a simpler header or none.
+
+**Copyright: all rights reserved (#49).** The root `LICENSE` grants **no** license: nobody may use, copy, modify, run or redistribute the code without the author's written permission. Never add an open-source license file, SPDX identifier or permissive header, and never describe the project as open source. New files need no per-file header; `LICENSE` covers the whole repo.
 
 **Stack state.** Every layer is on the §2 target stack: Jetpack Compose + Navigation 3 UI (#46), Kotlin + Coroutines/Flow + Hilt + Room 3 + Coil + kotlinx.serialization, on AGP 9 with built-in Kotlin + KSP and a Gradle Kotlin DSL version catalog. Remaining work is tooling and polish (see §7 "Still to do").
 
@@ -80,6 +82,7 @@ When an issue's work is done, **before opening the PR**, re-read `CLAUDE.md` and
 ### Branching & commits
 
 - **GitHub Flow.** Short-lived branch off `master` per issue, named `<type>/<issue-number>-<slug>` (e.g. `feat/42-compose-detail-screen`). Squash-merge on green CI.
+- **Stacked PRs:** before merging the base PR, retarget the stacked PR to `master` (`gh pr edit N --base master`), *then* merge the base with `--delete-branch`. Deleting a base branch first makes GitHub auto-close the PR on top, and it can't be reopened once its branch is rebased and force-pushed (this happened with #47, replaced by #48).
 - **Conventional Commits** for commit *and* squash-merge titles: `feat:`, `fix:`, `refactor:`, `chore:`, `docs:`, `test:`, `build:`, `ci:`, `perf:`. Body wraps at 72; references the issue.
 
 ### Tagging & releases
