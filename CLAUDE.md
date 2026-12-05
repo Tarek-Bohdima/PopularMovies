@@ -23,7 +23,7 @@ Android app — Udacity Android Developer Nanodegree "Popular Movies" Stage 2 su
 | Architecture | **MVVM + UDF** (immutable `UiState` data class, `StateFlow` from `ViewModel`, state hoisted into Composables) | Partial — VMs expose `StateFlow<T>`; the single immutable-`UiState` consolidation per screen is still pending. |
 | Async | **Coroutines + Flow / StateFlow** — no `Single`/`Observable`, no `LiveData` | Done — #20. |
 | DI | **Hilt** | Done — #21. |
-| Annotation processing | **KSP** | Pending — currently kapt for both Hilt and Room. |
+| Annotation processing | **KSP** | Done — #35 (Hilt + Room on KSP). DataBinding's processor has no KSP version, so it runs on AGP's `com.android.legacy-kapt` until Compose deletes DataBinding. |
 | Build | **Gradle Kotlin DSL** + **`gradle/libs.versions.toml`** version catalog + convention plugins in `build-logic/` | Partial — Gradle Kotlin DSL ✓, version catalog ✓; convention plugins / `build-logic/` still pending. |
 | Coverage | **Kover** | Done (≥60% line gate). |
 | Format | **Spotless** (with ktlint) | Pending. |
@@ -51,19 +51,19 @@ Every cross-layer dependency is an **interface**, with the concrete implementati
 
 ## 3. Required setup: TMDb API key
 
-The build pulls `myTMDBApiKey` from Gradle properties and emits it as `BuildConfig.TMDB_API_KEY` (`app/build.gradle.kts`, `buildTypes.all { buildConfigField(...) }`). Without it, Gradle throws `InvalidUserDataException` at configuration time. Set it once in `~/.gradle/gradle.properties` (NOT the repo's `gradle.properties`):
+The build pulls `myTMDBApiKey` from Gradle properties and emits it as `BuildConfig.TMDB_API_KEY` (`app/build.gradle.kts`, AGP variant API: `androidComponents.onVariants { variant.buildConfigFields?.put(...) }`). Without it, Gradle throws `InvalidUserDataException` at configuration time. Set it once in `~/.gradle/gradle.properties` (NOT the repo's `gradle.properties`):
 
 ```
 myTMDBApiKey="<YOUR_TMDB_V3_KEY>"
 ```
 
-The quotes are required — the value is interpolated into a Java string literal verbatim by `buildConfigField 'String', 'TMDB_API_KEY', myTMDBApiKey`.
+The quotes are required — a `String` `BuildConfigField`'s value must carry its own quotation marks (android/skills `agp-9-upgrade` BuildConfig rule), and the property value is passed through verbatim.
 
 ### Secrets policy (strict)
 
 - **No secrets in the repo. Ever.** Not in `gradle.properties`, not in `local.properties` (it's gitignored but treat it as a tripwire), not in source.
 - When a build, CI, or runtime path needs a credential, the assistant **must prompt the user** to add it to GitHub Secrets (or local-only Gradle properties) before wiring the workflow — never commit a placeholder that looks like a real value.
-- Required GitHub Secret today: **`TMDB_API_KEY`** (raw v3 key, no quotes). The CI workflow wraps it in quotes when exporting `ORG_GRADLE_PROJECT_myTMDBApiKey` so the legacy `buildConfigField` interpolation still works.
+- Required GitHub Secret today: **`TMDB_API_KEY`** (raw v3 key, no quotes). The CI workflow wraps it in quotes when exporting `ORG_GRADLE_PROJECT_myTMDBApiKey` so the `BuildConfigField` value carries its required quotes.
 
 ---
 
@@ -124,14 +124,17 @@ Once Detekt/Spotless are wired:
 
 - `compileSdk` **37**, `targetSdk` **36**, `minSdk` 26. compileSdk 37 is required by core 1.19 / Coil 3.6 / OkHttp 5.5 AAR metadata (#34); it only widens the compile-time API surface. `targetSdk` (runtime behavior, verified for edge-to-edge in #33) stays 36 until we test 37 behavior changes.
 - **Java 17** source/target (`compileOptions` + top-level `kotlin { compilerOptions { jvmTarget.set(JvmTarget.JVM_17) } }`; the deprecated `android { kotlinOptions { } }` block is gone — #32). Matches Now in Android. D8 desugars to DEX for `minSdk 26` regardless, so this costs nothing at runtime; it prevents "cannot inline bytecode built with JVM target 17" errors from newer libraries. Don't go above 17 — no benefit on Android, and Java library APIs beyond the device's API level aren't available anyway.
-- AGP 9.5.3, Gradle 9.9.3, Kotlin 2.4.21 (#34). Kotlin 2.5 is blocked while Room runs under kapt: Room 2.8.5's kapt processor reads Kotlin metadata via `kotlin-metadata-jvm` ≤ 2.4 ("Provided Metadata instance has version 2.5.0"). Revisit after KSP (#35).
-- **kapt ↔ lint race:** lint's test-source analysis reads kapt stubs (`build/tmp/kapt3/stubs/*`) without a task dependency, so one invocation running both could crash lint intermittently (`Error while resolving FirRegularClassImpl`). `app/build.gradle.kts` orders `lintAnalyze*` after `kapt*` tasks; delete that block when kapt goes away (#35).
+- AGP 9.5.3, Gradle 9.9.3, Kotlin 2.4.21 (#34). **Built-in Kotlin** (#35): no `org.jetbrains.kotlin.android` plugin; AGP aligns KGP to the Kotlin version of the `parcelize`/`serialization` plugins declared in the root build. `jvmTarget` is not set — built-in Kotlin derives it from `compileOptions.targetCompatibility` (17).
+- **Kotlin 2.5 is blocked by Hilt**: `hiltJavaCompile` bundles `kotlin-metadata-jvm` ≤ 2.4 ("Provided Metadata instance has version 2.5.0, while maximum supported version is 2.4.0"), and Hilt 2.61 is the latest. Retry on the next Hilt release. (Room was the first blocker under kapt; KSP removed that.)
+- **KSP** 2.3.15 for Hilt + Room (`ksp(...)`); **legacy-kapt** (`com.android.legacy-kapt`, same version as AGP) only for DataBinding. Never re-add `org.jetbrains.kotlin.kapt` — it is incompatible with built-in Kotlin.
+- **kapt ↔ lint race:** lint's test-source analysis reads kapt stubs (`build/tmp/kapt3/stubs/*`) without a task dependency, so one invocation running both could crash lint intermittently (`Error while resolving FirRegularClassImpl`). `app/build.gradle.kts` orders `lintAnalyze*` after `kapt*` tasks (lazy `tasks.named { }`). legacy-kapt still runs for DataBinding, so keep it until DataBinding is gone.
 - Repos: `google()` + `mavenCentral()` (jcenter removed)
 - Daemon JVM pinned to **JDK 21** (Amazon Corretto, generated by `./gradlew updateDaemonJvm --jvm-version=21`) via `gradle/gradle-daemon-jvm.properties`; CI's `setup-java` also uses 21. The daemon JDK is independent of the bytecode target (Java 17 above). AGP 9 requires ≥ 17; `org.gradle.toolchains.foojay-resolver-convention` 0.10.0 enabled in `settings.gradle.kts`
 - DataBinding *and* ViewBinding both enabled (`android.buildFeatures` in `app/build.gradle.kts`) — both slated for removal in the Compose migration
 - Multidex dropped — `minSdk = 26` makes the 64K dex limit a non-issue
 - ProGuard/R8 disabled in release (`isMinifyEnabled = false`)
-- `gradle.properties` carries AGP-9-upgrade-utility stability flags pinning AGP-7-era behavior (`android.nonTransitiveRClass=false`, `android.newDsl=false`, etc.). These are deprecated and emit warnings; removing them is part of #35 (finish AGP 9 migration per the android/skills `agp-9-upgrade` skill).
+- `gradle.properties` holds **no AGP compatibility flags** (#35 removed `builtInKotlin`, `newDsl`, `uniquePackageNames`, `enableAppCompileTimeRClass`, `nonTransitiveRClass`, `nonFinalResIds`, `defaults.buildfeatures.resvalues`, `sdk.defaultTargetSdkToCompileSdkIfUnset`, `usesSdkInManifest.disallowed`, `dependency.useConstraints`, `r8.strictFullModeForKeepRules`, `r8.optimizedResourceShrinking`). Don't re-add them; fix the code instead.
+- **Jetifier is off.** `./gradlew :app:checkJetifier` lists only `expandableTextView` → `support-annotations` (annotations only, not needed at runtime; verified on device). The Compose migration deletes that library.
 - Root `build.gradle.kts` declares **every** plugin from the catalog `apply false`; modules apply them by alias. No custom `clean` task — Gradle's built-in one is used.
 - **No `.java` sources remain** (the last one, `ExampleInstrumentedTest`, was converted in #32). New code is Kotlin only.
 
@@ -142,7 +145,7 @@ Current direct deps (canonical versions live in `gradle/libs.versions.toml`):
 - **Lifecycle** 2.11.1 (`runtime-ktx` + `viewmodel-ktx`; no LiveData artifact is declared — `lifecycle-livedata-core` only arrives transitively via AppCompat/Fragment and must not be used)
 - **Retrofit** 3.0.0 + `converter-kotlinx-serialization`; **OkHttp** 5.5.1 pinned via `platform(okhttp-bom)` (Retrofit 3 is built against 4.12; 5.x is the resolved runtime). `okhttp-logging-interceptor` was removed in #34 — nothing used it.
 - **kotlinx.serialization** 1.13.0 (the only JSON library; no Moshi/Gson) (`Json { ignoreUnknownKeys = true; explicitNulls = false }`)
-- **Room** 2.8.5 (DAO returns `Flow<…>`; writes are `suspend`). Room 3 (`androidx.room3`) is KSP-only — see #35 follow-up.
+- **Room** 2.8.5 (DAO returns `Flow<…>`; writes are `suspend`). Room 3 (`androidx.room3`) is KSP-only — migration tracked in #39.
 - **Coil** 3.6.3 (`io.coil-kt.coil3`, + `coil-network-okhttp` because Coil 3 ships no network fetcher; hidden behind `ui.image.ImageLoader`)
 - **Activity** 1.13.0 (for `by viewModels()` reaching Hilt's factory); **Core** 1.19.1; **AppCompat 1.7.1** — pinned explicitly because the edge-to-edge `offsetContentBelowActionBar()` depends on 1.7's content layout (1.2.0 was declared before, and 1.7.1 only arrived transitively via Coil's `appcompat-resources`). Don't let it float.
 - **Timber** 5.0.1 (#34; the old `disable += "LintError"` workaround for Timber 4's lint detector is gone)
@@ -186,10 +189,10 @@ MVVM + single-Repository, DI via **Hilt**. The data, DI, imaging, and JSON layer
 
 - **UI → Compose + Navigation-Compose.** Two Activities (`MainActivity` RecyclerView grid + `DetailActivity`), `R.layout.*` XML, DataBinding `@BindingAdapter`s, ViewBinding flag. Sort mode (`"Popular"`/`"Top Rated"`/`"Favorites"`) is a `String` saved via `onSaveInstanceState` — that becomes `SavedStateHandle` / nav arg in the Compose VM. Both activities collapse into one `ComponentActivity` hosting a `NavHost`. Drop DataBinding + ViewBinding from `buildFeatures`. Use `coil3.compose.AsyncImage` to retire the `@BindingAdapter` indirection.
 - **UiState consolidation** per screen — fold the per-collection `StateFlow<List<Movie>>`s in `MainViewModel` and the `reviews` / `trailers` / `favoriteMovie` triple in `DetailViewModel` into a single immutable `UiState` data class per screen.
-- **KSP** for both Hilt and Room compilers (currently kapt) — #35.
+- **Room 3** (`androidx.room3`) — #39.
 - **Spotless + Detekt** in the CI pipeline.
 - **`build-logic/` convention plugins** to retire the repeated config across modules (currently a single-module app, but laying the foundation now keeps the eventual multi-module split mechanical).
-- **AGP-7 stability flags** in `gradle.properties` (`android.nonTransitiveRClass=false`, `android.newDsl=false`, etc.) flipped one by one to clear the deprecation warnings — #35, alongside built-in Kotlin + new DSL.
+- **Kotlin 2.5** once Hilt ships a `kotlin-metadata-jvm` that reads 2.5 metadata.
 
 ---
 
@@ -202,7 +205,7 @@ GitHub Actions at `.github/workflows/ci.yml` (added as part of the modernization
 3. `./gradlew spotlessCheck detekt lint testDebugUnitTest assembleDebug` (plus `koverVerify` once thresholds are set)
 4. Uploads test + lint reports as artifacts on failure
 
-The TMDb key is injected as the `TMDB_API_KEY` GitHub secret and re-exported as `ORG_GRADLE_PROJECT_myTMDBApiKey` (with the surrounding quotes the legacy `buildConfigField` requires) in the workflow `env`. Do not log the key. Do not echo `gradle.properties` in CI logs.
+The TMDb key is injected as the `TMDB_API_KEY` GitHub secret and re-exported as `ORG_GRADLE_PROJECT_myTMDBApiKey` (with the surrounding quotes a String `BuildConfigField` requires) in the workflow `env`. Do not log the key. Do not echo `gradle.properties` in CI logs.
 
 ---
 
@@ -210,7 +213,7 @@ The TMDb key is injected as the `TMDB_API_KEY` GitHub secret and re-exported as 
 
 - **`github.com/android/skills`** — Android-team skill packs. **Use them proactively whenever a task matches** (standing user instruction): read the skill's `SKILL.md` *before* editing and follow its steps/verification. A subset is installed locally under `~/.claude/skills/` (e.g. `edge-to-edge`, `navigation-3`, `testing-setup`, `android-cli`); anything else, fetch read-only from upstream, e.g. `gh api repos/android/skills/contents/build-system/agp/agp-9-upgrade/SKILL.md --jq .content | base64 -d` (list all with `gh api 'repos/android/skills/git/trees/main?recursive=1' --jq '.tree[].path' | grep SKILL.md`). Mention in the PR body which skill guided the change.
   - `migrate-xml-views-to-jetpack-compose` — for any XML layout → Compose migration (this repo has many).
-  - `agp-9-upgrade` — AGP 9 follow-through (Hilt ≥ 2.59.2, KSP ≥ 2.3.6, built-in Kotlin, new DSL, kapt → KSP, compat-flag removal). Drives #35.
+  - `agp-9-upgrade` — AGP 9 follow-through (Hilt ≥ 2.59.2, KSP ≥ 2.3.6, built-in Kotlin, new DSL, kapt → KSP, compat-flag removal). Applied in #35 (built-in Kotlin, new DSL, KSP + legacy-kapt for DataBinding, variant-API BuildConfig, flag removal).
   - `testing-setup` — when adding instrumented/UI/screenshot test infrastructure.
   - `r8-analyzer` — when enabling R8 in release.
   - `edge-to-edge` — Compose-only skill; #33 applied its rules to the legacy XML screens with View equivalents (see §7 Edge-to-edge). Re-run it during the Compose migration.

@@ -35,8 +35,8 @@ jobs:
         uses: gradle/actions/wrapper-validation@v6
 
       - name: Export TMDb key as Gradle property
-        # The legacy buildConfigField line in app/build.gradle interpolates myTMDBApiKey
-        # as a Java string literal verbatim, so the property value must include
+        # app/build.gradle.kts passes myTMDBApiKey verbatim as a String BuildConfigField
+        # (AGP variant API), whose value must include its own
         # surrounding quotes. Re-export the raw secret with quotes added here.
         env:
           TMDB_API_KEY: ${{ secrets.TMDB_API_KEY }}
