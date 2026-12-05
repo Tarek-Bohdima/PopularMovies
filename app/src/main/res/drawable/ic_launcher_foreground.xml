@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- CineScope launcher mark: a scope ring with reticle ticks around a play triangle. Everything
+     sits inside the 66dp adaptive-icon safe zone (radius 33 around the centre). Also used as the
+     monochrome layer for themed icons. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- Scope ring. -->
+    <path
+        android:pathData="M54,33a21,21 0,1 1,0,42a21,21 0,1 1,0,-42z"
+        android:strokeWidth="5"
+        android:strokeColor="#FFFFB300" />
+    <!-- Reticle ticks: top, bottom, left, right. -->
+    <path
+        android:pathData="M54,23L54,28M54,80L54,85M23,54L28,54M80,54L85,54"
+        android:strokeWidth="4"
+        android:strokeColor="#FFFFB300"
+        android:strokeLineCap="round" />
+    <!-- Play triangle, nudged right so it looks optically centred. -->
+    <path
+        android:fillColor="#FFFFF4E0"
+        android:pathData="M49,44.5L49,63.5Q49,66 51.2,64.8L65,56.2Q67,54 65,51.8L51.2,43.2Q49,42 49,44.5z" />
+</vector>

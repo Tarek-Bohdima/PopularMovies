@@ -1,18 +1,18 @@
 // The application shell: MainActivity, the Hilt application class and the Navigation 3 host that
 // wires the feature modules together. It contains no screens or data code of its own.
 plugins {
-    alias(libs.plugins.popularmovies.android.application)
-    alias(libs.plugins.popularmovies.android.compose)
-    alias(libs.plugins.popularmovies.hilt)
+    alias(libs.plugins.cinescope.android.application)
+    alias(libs.plugins.cinescope.android.compose)
+    alias(libs.plugins.cinescope.hilt)
     alias(libs.plugins.kotlin.parcelize)
     alias(libs.plugins.baselineprofile)
 }
 
 android {
-    namespace = "com.example.android.popularmovies2"
+    namespace = "io.github.tarekbohdima.cinescope"
 
     defaultConfig {
-        applicationId = "com.example.android.popularmovies2"
+        applicationId = "io.github.tarekbohdima.cinescope"
         versionCode = 1
         versionName = "1.0"
 

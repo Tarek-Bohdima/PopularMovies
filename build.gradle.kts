@@ -17,7 +17,7 @@ plugins {
     alias(libs.plugins.spotless)
     alias(libs.plugins.detekt)
     // Layering guard: `checkModuleGraph` (run in CI next to Detekt).
-    alias(libs.plugins.popularmovies.module.graph)
+    alias(libs.plugins.cinescope.module.graph)
 }
 
 // Formatting for every Kotlin source and build script in the repo. Spotless does not pick up
@@ -112,30 +112,30 @@ kover {
                 // Framework / DI glue that isn't realistically JVM-unit-testable. Screens are
                 // covered through their stateless composables (Robolectric tests).
                 packages(
-                    "com.example.android.popularmovies2.ui.navigation",
-                    "com.example.android.popularmovies2.core.network.di",
-                    "com.example.android.popularmovies2.core.database.di",
-                    "com.example.android.popularmovies2.core.data.di",
-                    "com.example.android.popularmovies2.core.model",
-                    "com.example.android.popularmovies2.core.testing",
+                    "io.github.tarekbohdima.cinescope.ui.navigation",
+                    "io.github.tarekbohdima.cinescope.core.network.di",
+                    "io.github.tarekbohdima.cinescope.core.database.di",
+                    "io.github.tarekbohdima.cinescope.core.data.di",
+                    "io.github.tarekbohdima.cinescope.core.model",
+                    "io.github.tarekbohdima.cinescope.core.testing",
                 )
                 classes(
-                    "com.example.android.popularmovies2.MoviesApp",
-                    "com.example.android.popularmovies2.MainActivity",
-                    "com.example.android.popularmovies2.ui.PopularMoviesAppKt",
-                    "com.example.android.popularmovies2.core.network.MovieApi",
+                    "io.github.tarekbohdima.cinescope.CineScopeApplication",
+                    "io.github.tarekbohdima.cinescope.MainActivity",
+                    "io.github.tarekbohdima.cinescope.ui.CineScopeAppKt",
+                    "io.github.tarekbohdima.cinescope.core.network.MovieApi",
                     // Wire DTOs (generated serializers); MovieMappers.kt in the same package stays
                     // measured.
-                    "com.example.android.popularmovies2.core.network.model.*Dto",
-                    "com.example.android.popularmovies2.core.network.model.*Dto\$*",
-                    "com.example.android.popularmovies2.core.network.model.*List",
-                    "com.example.android.popularmovies2.core.network.model.*List\$*",
-                    "com.example.android.popularmovies2.core.network.MovieApi\$*",
-                    "com.example.android.popularmovies2.core.database.MovieDao",
-                    "com.example.android.popularmovies2.core.database.MovieEntity",
-                    "com.example.android.popularmovies2.core.database.AppDatabase",
-                    "com.example.android.popularmovies2.core.database.AppDatabase\$*",
-                    "com.example.android.popularmovies2.feature.detail.IntentTrailerLauncher",
+                    "io.github.tarekbohdima.cinescope.core.network.model.*Dto",
+                    "io.github.tarekbohdima.cinescope.core.network.model.*Dto\$*",
+                    "io.github.tarekbohdima.cinescope.core.network.model.*List",
+                    "io.github.tarekbohdima.cinescope.core.network.model.*List\$*",
+                    "io.github.tarekbohdima.cinescope.core.network.MovieApi\$*",
+                    "io.github.tarekbohdima.cinescope.core.database.MovieDao",
+                    "io.github.tarekbohdima.cinescope.core.database.MovieEntity",
+                    "io.github.tarekbohdima.cinescope.core.database.AppDatabase",
+                    "io.github.tarekbohdima.cinescope.core.database.AppDatabase\$*",
+                    "io.github.tarekbohdima.cinescope.feature.detail.IntentTrailerLauncher",
                 )
             }
         }

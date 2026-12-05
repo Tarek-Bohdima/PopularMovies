@@ -3,12 +3,12 @@
 //   ./gradlew :app:generateReleaseBaselineProfile
 //   ./gradlew :baselineprofile:connectedBenchmarkReleaseAndroidTest
 plugins {
-    alias(libs.plugins.popularmovies.android.test)
+    alias(libs.plugins.cinescope.android.test)
     alias(libs.plugins.baselineprofile)
 }
 
 android {
-    namespace = "com.example.android.popularmovies2.baselineprofile"
+    namespace = "io.github.tarekbohdima.cinescope.baselineprofile"
     targetProjectPath = ":app"
     defaultConfig {
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"

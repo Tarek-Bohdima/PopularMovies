@@ -150,11 +150,11 @@ spotless = { id = "com.diffplug.spotless", version.ref = "spotless" }
 detekt = { id = "io.gitlab.arturbosch.detekt", version.ref = "detekt" }
 
 # Convention plugins (build-logic/convention)
-popularmovies-android-application = { id = "popularmovies.android.application" }
-popularmovies-android-library = { id = "popularmovies.android.library" }
-popularmovies-android-test = { id = "popularmovies.android.test" }
-popularmovies-android-compose = { id = "popularmovies.android.compose" }
-popularmovies-android-feature = { id = "popularmovies.android.feature" }
-popularmovies-android-room = { id = "popularmovies.android.room" }
-popularmovies-hilt = { id = "popularmovies.hilt" }
-popularmovies-module-graph = { id = "popularmovies.module.graph" }
+cinescope-android-application = { id = "cinescope.android.application" }
+cinescope-android-library = { id = "cinescope.android.library" }
+cinescope-android-test = { id = "cinescope.android.test" }
+cinescope-android-compose = { id = "cinescope.android.compose" }
+cinescope-android-feature = { id = "cinescope.android.feature" }
+cinescope-android-room = { id = "cinescope.android.room" }
+cinescope-hilt = { id = "cinescope.hilt" }
+cinescope-module-graph = { id = "cinescope.module.graph" }

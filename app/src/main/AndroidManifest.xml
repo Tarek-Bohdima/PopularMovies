@@ -1,21 +1,15 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!--
-  ~ Copyright (c) 2020. This project was submitted by Tarek Bohdima as part of the Android Developer Nanodegree At Udacity.
-  ~ As part of Udacity Honor code, your submissions must be your own work, hence submitting this project as yours will cause you to break the Udacity Honor Code and the suspension of your account.
-  ~ Me, the author of the project, allow you to check the code as a reference, but if you submit it, it's your own responsibility if you get expelled.
-  -->
-
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
     <!-- Permissions are declared by the module that needs them (:core:network, :core:data). -->
     <application
         android:allowBackup="true"
-        android:name=".MoviesApp"
+        android:name=".CineScopeApplication"
         android:icon="@mipmap/ic_launcher"
         android:label="@string/app_name"
         android:roundIcon="@mipmap/ic_launcher_round"
         android:supportsRtl="true"
-        android:theme="@style/Theme.PopularMovies"
+        android:theme="@style/Theme.CineScope"
         android:fullBackupContent="@xml/backup_descriptor">
         <activity
             android:name=".MainActivity"

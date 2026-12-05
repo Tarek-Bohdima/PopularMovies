@@ -1,8 +1,8 @@
 // TMDb over Retrofit. Exposes only the MovieNetworkDataSource interface and MovieCategory; the
 // API, DTOs, mappers and the Retrofit implementation are internal to this module.
 plugins {
-    alias(libs.plugins.popularmovies.android.library)
-    alias(libs.plugins.popularmovies.hilt)
+    alias(libs.plugins.cinescope.android.library)
+    alias(libs.plugins.cinescope.hilt)
     alias(libs.plugins.kotlin.serialization)
 }
 
@@ -16,7 +16,7 @@ val myTMDBApiKey: String = providers.gradleProperty("myTMDBApiKey").orNull
     )
 
 android {
-    namespace = "com.example.android.popularmovies2.core.network"
+    namespace = "io.github.tarekbohdima.cinescope.core.network"
     buildFeatures {
         buildConfig = true
     }

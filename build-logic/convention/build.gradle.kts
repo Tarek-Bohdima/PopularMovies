@@ -2,7 +2,7 @@ plugins {
     `kotlin-dsl`
 }
 
-group = "com.example.android.popularmovies2.buildlogic"
+group = "io.github.tarekbohdima.cinescope.buildlogic"
 
 java {
     sourceCompatibility = JavaVersion.VERSION_17
@@ -26,35 +26,35 @@ tasks {
 gradlePlugin {
     plugins {
         register("androidApplication") {
-            id = libs.plugins.popularmovies.android.application.get().pluginId
+            id = libs.plugins.cinescope.android.application.get().pluginId
             implementationClass = "AndroidApplicationConventionPlugin"
         }
         register("androidLibrary") {
-            id = libs.plugins.popularmovies.android.library.get().pluginId
+            id = libs.plugins.cinescope.android.library.get().pluginId
             implementationClass = "AndroidLibraryConventionPlugin"
         }
         register("androidTest") {
-            id = libs.plugins.popularmovies.android.test.get().pluginId
+            id = libs.plugins.cinescope.android.test.get().pluginId
             implementationClass = "AndroidTestConventionPlugin"
         }
         register("androidCompose") {
-            id = libs.plugins.popularmovies.android.compose.get().pluginId
+            id = libs.plugins.cinescope.android.compose.get().pluginId
             implementationClass = "AndroidComposeConventionPlugin"
         }
         register("androidFeature") {
-            id = libs.plugins.popularmovies.android.feature.get().pluginId
+            id = libs.plugins.cinescope.android.feature.get().pluginId
             implementationClass = "AndroidFeatureConventionPlugin"
         }
         register("hilt") {
-            id = libs.plugins.popularmovies.hilt.get().pluginId
+            id = libs.plugins.cinescope.hilt.get().pluginId
             implementationClass = "HiltConventionPlugin"
         }
         register("moduleGraph") {
-            id = libs.plugins.popularmovies.module.graph.get().pluginId
+            id = libs.plugins.cinescope.module.graph.get().pluginId
             implementationClass = "ModuleGraphConventionPlugin"
         }
         register("androidRoom") {
-            id = libs.plugins.popularmovies.android.room.get().pluginId
+            id = libs.plugins.cinescope.android.room.get().pluginId
             implementationClass = "AndroidRoomConventionPlugin"
         }
     }

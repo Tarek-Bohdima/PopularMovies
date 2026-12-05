@@ -2,12 +2,12 @@
 // interfaces. Implementations are internal and bound by Hilt; :core:network and :core:database
 // are implementation details that consumers can't see.
 plugins {
-    alias(libs.plugins.popularmovies.android.library)
-    alias(libs.plugins.popularmovies.hilt)
+    alias(libs.plugins.cinescope.android.library)
+    alias(libs.plugins.cinescope.hilt)
 }
 
 android {
-    namespace = "com.example.android.popularmovies2.core.data"
+    namespace = "io.github.tarekbohdima.cinescope.core.data"
 }
 
 dependencies {

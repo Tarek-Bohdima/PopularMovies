@@ -1,7 +1,7 @@
 import com.android.build.api.dsl.CommonExtension
-import com.example.android.popularmovies2.buildlogic.library
-import com.example.android.popularmovies2.buildlogic.libs
-import com.example.android.popularmovies2.buildlogic.pluginId
+import io.github.tarekbohdima.cinescope.buildlogic.library
+import io.github.tarekbohdima.cinescope.buildlogic.libs
+import io.github.tarekbohdima.cinescope.buildlogic.pluginId
 import org.gradle.api.Plugin
 import org.gradle.api.Project
 import org.gradle.kotlin.dsl.dependencies

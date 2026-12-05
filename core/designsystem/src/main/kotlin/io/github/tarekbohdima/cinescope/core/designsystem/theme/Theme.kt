@@ -1,0 +1,33 @@
+package io.github.tarekbohdima.cinescope.core.designsystem.theme
+
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.darkColorScheme
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.graphics.Color
+
+// Single dark scheme: the app has always been dark blue-grey with light-green text and a teal
+// accent, independent of the system theme.
+private val CineScopeColorScheme = darkColorScheme(
+    primary = TealAccent,
+    onPrimary = Color.Black,
+    secondary = LightGreen,
+    onSecondary = Color.Black,
+    background = BlueGrey900,
+    onBackground = LightGreen,
+    surface = BlueGrey900,
+    onSurface = LightGreen,
+    surfaceVariant = BlueGrey800,
+    onSurfaceVariant = LightGreen,
+    surfaceContainer = BlueGrey800,
+    surfaceContainerHigh = BlueGrey800,
+    outlineVariant = BlueGrey800,
+)
+
+@Composable
+fun CineScopeTheme(content: @Composable () -> Unit) {
+    MaterialTheme(
+        colorScheme = CineScopeColorScheme,
+        typography = CineScopeTypography,
+        content = content,
+    )
+}

@@ -1,10 +1,10 @@
 // Shared test utilities (test-only: checkModuleGraph rejects non-test dependencies on it).
 plugins {
-    alias(libs.plugins.popularmovies.android.library)
+    alias(libs.plugins.cinescope.android.library)
 }
 
 android {
-    namespace = "com.example.android.popularmovies2.core.testing"
+    namespace = "io.github.tarekbohdima.cinescope.core.testing"
 }
 
 dependencies {

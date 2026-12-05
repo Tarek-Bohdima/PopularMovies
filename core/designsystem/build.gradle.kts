@@ -1,11 +1,11 @@
 // Theme, typography and shared composables (MovieImage is the only Coil call site).
 plugins {
-    alias(libs.plugins.popularmovies.android.library)
-    alias(libs.plugins.popularmovies.android.compose)
+    alias(libs.plugins.cinescope.android.library)
+    alias(libs.plugins.cinescope.android.compose)
 }
 
 android {
-    namespace = "com.example.android.popularmovies2.core.designsystem"
+    namespace = "io.github.tarekbohdima.cinescope.core.designsystem"
 }
 
 dependencies {

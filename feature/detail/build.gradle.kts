@@ -1,7 +1,7 @@
 plugins {
-    alias(libs.plugins.popularmovies.android.feature)
+    alias(libs.plugins.cinescope.android.feature)
 }
 
 android {
-    namespace = "com.example.android.popularmovies2.feature.detail"
+    namespace = "io.github.tarekbohdima.cinescope.feature.detail"
 }
