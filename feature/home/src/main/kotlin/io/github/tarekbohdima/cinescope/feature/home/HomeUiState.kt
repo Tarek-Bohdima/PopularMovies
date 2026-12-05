@@ -24,6 +24,9 @@ data class HomeSection(val category: MovieCategory, val movies: List<Movie>)
 @get:StringRes
 val MovieCategory.titleRes: Int
     get() = when (this) {
+        MovieCategory.TRENDING -> R.string.category_trending
+        MovieCategory.NOW_PLAYING -> R.string.category_now_playing
         MovieCategory.POPULAR -> R.string.category_popular
         MovieCategory.TOP_RATED -> R.string.category_top_rated
+        MovieCategory.UPCOMING -> R.string.category_upcoming
     }

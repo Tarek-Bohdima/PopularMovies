@@ -17,6 +17,7 @@ import androidx.compose.material3.adaptive.navigationsuite.NavigationSuiteScaffo
 import androidx.compose.material3.adaptive.navigationsuite.rememberNavigationSuiteScaffoldState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -26,7 +27,8 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.testTagsAsResourceId
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.navigation3.rememberViewModelStoreNavEntryDecorator
-import androidx.navigation3.runtime.entryProvider
+import androidx.navigation3.runtime.NavEntry
+import androidx.navigation3.runtime.rememberDecoratedNavEntries
 import androidx.navigation3.runtime.rememberSaveableStateHolderNavEntryDecorator
 import androidx.navigation3.ui.NavDisplay
 import io.github.tarekbohdima.cinescope.R
@@ -36,25 +38,40 @@ import io.github.tarekbohdima.cinescope.feature.detail.DetailRoute
 import io.github.tarekbohdima.cinescope.feature.home.HomeRoute as HomeScreenRoute
 import io.github.tarekbohdima.cinescope.feature.home.MovieGridRoute
 import io.github.tarekbohdima.cinescope.feature.home.MovieGridSource
+import io.github.tarekbohdima.cinescope.feature.search.SearchRoute as SearchScreenRoute
 import io.github.tarekbohdima.cinescope.ui.navigation.AppNavigationState
 import io.github.tarekbohdima.cinescope.ui.navigation.CategoryRoute
 import io.github.tarekbohdima.cinescope.ui.navigation.HomeRoute
 import io.github.tarekbohdima.cinescope.ui.navigation.LibraryRoute
 import io.github.tarekbohdima.cinescope.ui.navigation.MovieDetailRoute
 import io.github.tarekbohdima.cinescope.ui.navigation.Route
+import io.github.tarekbohdima.cinescope.ui.navigation.SearchRoute
 import io.github.tarekbohdima.cinescope.ui.navigation.TopLevelDestination
 import io.github.tarekbohdima.cinescope.ui.navigation.rememberAppNavigationState
 
-/**
- * App root: an adaptive navigation suite (bottom bar on phones, rail on wider windows) around a
- * Navigation 3 NavDisplay. Grids are list panes and movies opened from them detail panes, so on
- * wide windows they sit side by side. The ViewModelStore decorator scopes each entry's ViewModel
- * to that entry, cleared when the entry is popped.
- */
-@OptIn(ExperimentalMaterial3AdaptiveApi::class)
+/** App root: the adaptive shell around the feature screens. */
 @Composable
 fun CineScopeApp(modifier: Modifier = Modifier) {
     val navigation = rememberAppNavigationState()
+    AppScaffold(navigation = navigation, modifier = modifier) { route, twoPane ->
+        AppScreen(route, navigation, twoPane)
+    }
+}
+
+/**
+ * An adaptive navigation suite (bottom bar on phones, rail on wider windows) around a
+ * Navigation 3 NavDisplay. Grids are list panes and movies opened from them detail panes, so on
+ * wide windows they sit side by side. [screen] draws one route; `twoPane` says whether the window
+ * shows two panes. The ViewModelStore decorator scopes each entry's ViewModel to that entry,
+ * cleared when the entry is popped from its tab.
+ */
+@OptIn(ExperimentalMaterial3AdaptiveApi::class)
+@Composable
+internal fun AppScaffold(
+    navigation: AppNavigationState,
+    modifier: Modifier = Modifier,
+    screen: @Composable (route: Route, twoPane: Boolean) -> Unit,
+) {
     val backStack = navigation.backStack
 
     // No gap between panes (b/418201867), as in the Nav3 material list-detail recipe.
@@ -95,65 +112,83 @@ fun CineScopeApp(modifier: Modifier = Modifier) {
             }
         },
     ) {
+        val entryProvider = { route: Route ->
+            NavEntry(route, metadata = paneMetadata(route)) { screen(route, twoPane) }
+        }
+        // Each tab's stack is decorated on its own, so a tab that isn't on screen keeps its
+        // entries' saved state and ViewModels (a search, a scroll position) until they are
+        // popped from that tab. NavDisplay then shows Home's entries with the current tab's.
+        val entriesByTab = TopLevelDestination.entries.associateWith { tab ->
+            key(tab) {
+                rememberDecoratedNavEntries(
+                    backStack = navigation.stack(tab),
+                    entryDecorators = listOf(
+                        rememberSaveableStateHolderNavEntryDecorator(),
+                        rememberViewModelStoreNavEntryDecorator(),
+                    ),
+                    entryProvider = entryProvider,
+                )
+            }
+        }
         NavDisplay(
-            backStack = backStack,
+            entries = navigation.visibleTabs.flatMap { entriesByTab.getValue(it) },
             onBack = navigation::back,
             sceneStrategies = listOf(listDetailStrategy),
-            entryDecorators = listOf(
-                rememberSaveableStateHolderNavEntryDecorator(),
-                rememberViewModelStoreNavEntryDecorator(),
-            ),
-            entryProvider = appEntries(navigation, twoPane),
         )
     }
 }
 
-/** Which screen each route shows, and which routes are list or detail panes. */
+/**
+ * Which routes are list or detail panes. Panes are keyed by tab, so a scene never pairs one tab's
+ * grid with another tab's movie: NavDisplay shows Home's stack under the current tab's.
+ */
 @OptIn(ExperimentalMaterial3AdaptiveApi::class)
-private fun appEntries(navigation: AppNavigationState, twoPane: Boolean) = entryProvider<Route> {
-    entry<HomeRoute> {
-        HomeScreenRoute(
-            onMovieClick = { movie ->
-                navigation.openMovie(movie)
-            },
+internal fun paneMetadata(route: Route): Map<String, Any> = when (route) {
+    // "See all" lives on Home.
+    is CategoryRoute -> listPane(TopLevelDestination.HOME)
+
+    SearchRoute -> listPane(TopLevelDestination.SEARCH)
+
+    LibraryRoute -> listPane(TopLevelDestination.LIBRARY)
+
+    // A movie from the home feed (no listTab) is a full screen.
+    is MovieDetailRoute ->
+        route.listTab?.let { ListDetailSceneStrategy.detailPane(sceneKey = it) }.orEmpty()
+
+    HomeRoute -> emptyMap()
+}
+
+@OptIn(ExperimentalMaterial3AdaptiveApi::class)
+private fun listPane(tab: TopLevelDestination) =
+    ListDetailSceneStrategy.listPane(sceneKey = tab, detailPlaceholder = { DetailPlaceholder() })
+
+/** The feature screen for each route, wired to navigation. */
+@Composable
+private fun AppScreen(route: Route, navigation: AppNavigationState, twoPane: Boolean) {
+    when (route) {
+        HomeRoute -> HomeScreenRoute(
+            onMovieClick = navigation::openMovie,
             onSeeAll = { category -> navigation.navigate(CategoryRoute(category)) },
         )
-    }
-    entry<CategoryRoute>(
-        // Panes are keyed by tab, so a scene never pairs one tab's grid with another tab's movie
-        // (NavDisplay shows Home's stack under the current tab's). "See all" lives on Home.
-        metadata = ListDetailSceneStrategy.listPane(
-            sceneKey = TopLevelDestination.HOME,
-            detailPlaceholder = { DetailPlaceholder() },
-        ),
-    ) { key ->
-        MovieGridRoute(
-            source = MovieGridSource.Category(key.category),
+
+        is CategoryRoute -> MovieGridRoute(
+            source = MovieGridSource.Category(route.category),
             onMovieClick = navigation::openMovieFromList,
             onNavigateUp = navigation::back,
         )
-    }
-    entry<LibraryRoute>(
-        metadata = ListDetailSceneStrategy.listPane(
-            sceneKey = TopLevelDestination.LIBRARY,
-            detailPlaceholder = { DetailPlaceholder() },
-        ),
-    ) {
-        MovieGridRoute(
+
+        SearchRoute -> SearchScreenRoute(onMovieClick = navigation::openMovieFromList)
+
+        LibraryRoute -> MovieGridRoute(
             source = MovieGridSource.Favorites,
             onMovieClick = navigation::openMovieFromList,
         )
-    }
-    entry<MovieDetailRoute>(
-        metadata = { key ->
-            key.listTab?.let { ListDetailSceneStrategy.detailPane(sceneKey = it) }.orEmpty()
-        },
-    ) { key ->
-        DetailRoute(
-            movie = key.movie,
+
+        is MovieDetailRoute -> DetailRoute(
+            movie = route.movie,
             onNavigateUp = navigation::back,
             // Beside its list there is nothing to go "up" to.
-            showNavigateUp = !(twoPane && key.listTab != null),
+            showNavigateUp = !(twoPane && route.listTab != null),
         )
     }
 }

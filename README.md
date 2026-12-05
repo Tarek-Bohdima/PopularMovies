@@ -10,7 +10,7 @@
 ![Static analysis](https://img.shields.io/badge/static_analysis-detekt-E00000)
 ![License](https://img.shields.io/badge/license-all_rights_reserved-lightgrey)
 
-CineScope is an Android app for discovering movies from [The Movie DB][tmdb]: browse popular and top-rated lists, compare ratings, read reviews, play trailers and keep favorites locally — viewable offline. It adapts to phones, foldables and tablets. Search, an in-app trailer player, a watchlist and settings are on the way.
+CineScope is an Android app for discovering movies from [The Movie DB][tmdb]: browse trending, now-playing, popular, top-rated and upcoming lists, search by title and genre, compare ratings, read reviews, play trailers and keep favorites locally — viewable offline. It adapts to phones, foldables and tablets. An in-app trailer player, a watchlist and settings are on the way.
 
 > _This product uses the TMDb API but is not endorsed or certified by TMDb. External ratings are provided by [OMDb][omdb] (CC BY-NC 4.0)._
 
@@ -22,7 +22,8 @@ CineScope is an Android app for discovering movies from [The Movie DB][tmdb]: br
 
 ## What it does
 
-- **Browse** a home feed: a featured carousel and a row per list (popular, top rated), with "See all" opening an adaptive grid.
+- **Browse** a home feed: a carousel of this week's trending movies and a row per list (trending, now playing, popular, top rated, coming soon), with "See all" opening an adaptive grid that keeps loading as you scroll.
+- **Search** by title, by genre, or both, in the Search tab. Results follow the text as you type, page in as you scroll, and survive switching tabs or the app being closed in the background.
 - **Open a movie** for a backdrop hero, ratings, overview, trailer thumbnails and reviews.
 - **Adapts to the window**: a bottom bar on phones and a navigation rail on wider screens, where a grid and the movie you pick sit side by side.
 - **Compare ratings** from IMDb, Metacritic and TMDb side by side, with a link to the movie's Rotten Tomatoes page. External ratings come from [OMDb][omdb] and are cached for a week.
@@ -37,12 +38,12 @@ The app is split into layered Gradle modules. Every cross-layer dependency is a 
 |---|---|
 | Language / SDK | Kotlin 2.4 · `minSdk` 26 · `targetSdk` 36 · `compileSdk` 37.1 |
 | Build | Gradle 9.9 (Kotlin DSL) · version catalog (`gradle/libs.versions.toml`) · **convention plugins** in `build-logic/` · type-safe project accessors · AGP 9.5 with built-in Kotlin · **KSP** for Hilt + Room (no kapt) |
-| Modules | `:app` · `:feature:home` · `:feature:detail` · `:core:data` · `:core:network` · `:core:database` · `:core:designsystem` · `:core:model` · `:core:testing` · `:baselineprofile` (instrumentation only) — acyclic, checked by `checkModuleGraph` |
+| Modules | `:app` · `:feature:home` · `:feature:search` · `:feature:detail` · `:core:ui` · `:core:data` · `:core:network` · `:core:database` · `:core:designsystem` · `:core:model` · `:core:testing` · `:baselineprofile` (instrumentation only) — acyclic, checked by `checkModuleGraph` |
 | UI | **Jetpack Compose** (Material 3, Compose BOM) · single Activity · stateless screen composables with previews · design system in `:core:designsystem` (cinema palette, Outfit type, shared components) |
 | Navigation | **Navigation 3** — `NavDisplay` over saveable per-tab back stacks; per-entry ViewModels; arguments via Hilt assisted injection · **Material 3 adaptive**: `NavigationSuiteScaffold` (bar / rail) and a list-detail scene strategy |
 | Architecture | MVVM + UDF — one immutable `UiState` `StateFlow` per ViewModel, collected with `collectAsStateWithLifecycle()`; repositories and data sources behind interfaces (SOLID) |
 | DI | **Hilt** 2.61 |
-| Async | **Coroutines + Flow / StateFlow** — no RxJava, no LiveData |
+| Async | **Coroutines + Flow / StateFlow** — no RxJava, no LiveData · **Paging 3** for "See all" and search |
 | Networking | Retrofit 3.0 `suspend` + OkHttp 5 (API keys added by an interceptor, one client per API) + `converter-kotlinx-serialization` — TMDb for the catalog, OMDb for IMDb and Metacritic ratings |
 | JSON | **kotlinx.serialization** 1.13 (compile-time, no reflection) |
 | Local persistence | Room 3 (`androidx.room3`) with the framework `AndroidSQLiteDriver` — favorites plus a 7-day ratings cache; DAO reads return `Flow`, writes are `suspend`; schemas exported to `core/database/schemas/`, upgrades via auto-migrations |
@@ -61,16 +62,18 @@ The app is split into layered Gradle modules. Every cross-layer dependency is a 
   │                    NavDisplay with a Material list-detail scene strategy)
   ├─► :feature:home      HomeRoute      → HomeScreen      ← HomeViewModel
   │                      MovieGridRoute → MovieGridScreen ← MovieGridViewModel  ("See all", Library)
+  ├─► :feature:search    SearchRoute    → SearchScreen    ← SearchViewModel
   └─► :feature:detail    DetailRoute    → DetailScreen    ← DetailViewModel
           │
+          ├─► :core:ui             PagedMovieGrid · offline / error messages  ─► :core:designsystem
           ├─► :core:designsystem   theme · MovieCard · HeroCarousel · RatingBadge · MovieImage (the only Coil call site)
-          └─► :core:data           MovieRepository · FavoritesRepository · NetworkMonitor  (interfaces)
+          └─► :core:data           MovieRepository (Paging 3) · FavoritesRepository · NetworkMonitor  (interfaces)
                   │ implementation detail, invisible to features
                   ├─► :core:network    MovieNetworkDataSource ← Retrofit + OkHttp → TMDb API
                   │                    (MovieDto → Movie at the edge)
                   └─► :core:database   FavoritesLocalDataSource ← Room 3 → favorite_movies.db
                                        (MovieEntity ↔ Movie at the edge)
-                          all ──► :core:model   Movie · Review · Trailer · MovieCategory
+                          all ──► :core:model   Movie · Genre · Review · Trailer · MovieCategory
 ```
 
 Dependencies only point down: features never depend on each other (the app wires them with navigation callbacks), and core modules never depend on features. Implementations are `internal`; Hilt binds them to the public interfaces.
@@ -118,15 +121,19 @@ CineScope started in 2020 as a small Java app and has since been rebuilt on the 
 
 ### Phone
 
-| Home | Movie | See all |
-| --- | --- | --- |
-| <img src="ScreenShots/01-home-phone.png" width="240"> | <img src="ScreenShots/02-detail-phone.png" width="240"> | <img src="ScreenShots/03-grid-phone.png" width="240"> |
+| Home | Movie | See all | Search |
+| --- | --- | --- | --- |
+| <img src="ScreenShots/01-home-phone.png" width="200"> | <img src="ScreenShots/02-detail-phone.png" width="200"> | <img src="ScreenShots/03-grid-phone.png" width="200"> | <img src="ScreenShots/06-search-phone.png" width="200"> |
 
 ### Tablet
 
 | Home | "See all" with a movie beside it |
 | --- | --- |
 | <img src="ScreenShots/04-home-tablet.png" width="480"> | <img src="ScreenShots/05-list-detail-tablet.png" width="480"> |
+
+| Search with a movie beside it |
+| --- |
+| <img src="ScreenShots/07-search-tablet.png" width="480"> |
 
 ## Copyright
 

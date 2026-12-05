@@ -1,17 +1,11 @@
 package io.github.tarekbohdima.cinescope.feature.home
 
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.calculateEndPadding
 import androidx.compose.foundation.layout.calculateStartPadding
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.lazy.grid.GridCells
-import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
-import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -29,7 +23,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.testTag
@@ -39,17 +32,19 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.paging.compose.LazyPagingItems
+import androidx.paging.compose.collectAsLazyPagingItems
+import io.github.tarekbohdima.cinescope.core.data.completePagingData
 import io.github.tarekbohdima.cinescope.core.designsystem.component.CineScopeIcons
 import io.github.tarekbohdima.cinescope.core.designsystem.component.MessageState
-import io.github.tarekbohdima.cinescope.core.designsystem.component.MovieCard
 import io.github.tarekbohdima.cinescope.core.designsystem.component.NavigateUpButton
-import io.github.tarekbohdima.cinescope.core.designsystem.component.retryLabel
 import io.github.tarekbohdima.cinescope.core.designsystem.theme.CineScopeTheme
 import io.github.tarekbohdima.cinescope.core.model.Movie
 import io.github.tarekbohdima.cinescope.core.model.MovieCategory
-
-private val GridCellMinWidth = 140.dp
-private val GridSpacing = 12.dp
+import io.github.tarekbohdima.cinescope.core.ui.PagedMovieGrid
+import io.github.tarekbohdima.cinescope.core.ui.ScrollableMessage
+import io.github.tarekbohdima.cinescope.core.ui.isRefreshing
+import kotlinx.coroutines.flow.flowOf
 
 /**
  * Stateful entry point for a grid of movies. [onNavigateUp] is null where the screen is a
@@ -68,21 +63,21 @@ fun MovieGridRoute(
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     MovieGridScreen(
         uiState = uiState,
+        movies = viewModel.movies.collectAsLazyPagingItems(),
         onMovieClick = onMovieClick,
-        onRefresh = viewModel::refresh,
         onRemoveAllFavorites = viewModel::removeAllFavorites,
         onNavigateUp = onNavigateUp,
         modifier = modifier,
     )
 }
 
-/** A titled, adaptive grid of movie cards (as many columns as fit). */
+/** A titled, paged, adaptive grid of movie cards (as many columns as fit). */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun MovieGridScreen(
     uiState: MovieGridUiState,
+    movies: LazyPagingItems<Movie>,
     onMovieClick: (Movie) -> Unit,
-    onRefresh: () -> Unit,
     onRemoveAllFavorites: () -> Unit,
     modifier: Modifier = Modifier,
     onNavigateUp: (() -> Unit)? = null,
@@ -94,9 +89,7 @@ fun MovieGridScreen(
                 title = { Text(stringResource(uiState.source.titleRes)) },
                 navigationIcon = { if (onNavigateUp != null) NavigateUpButton(onNavigateUp) },
                 actions = {
-                    if (uiState.source == MovieGridSource.Favorites &&
-                        uiState.movies.isNotEmpty()
-                    ) {
+                    if (uiState.source == MovieGridSource.Favorites && movies.itemCount > 0) {
                         FavoritesMenu(onRemoveAllFavorites = onRemoveAllFavorites)
                     }
                 },
@@ -115,87 +108,32 @@ fun MovieGridScreen(
             bottom = innerPadding.calculateBottomPadding() + 16.dp,
         )
         PullToRefreshBox(
-            isRefreshing = uiState.isRefreshing,
-            onRefresh = onRefresh,
+            isRefreshing = movies.isRefreshing,
+            onRefresh = movies::refresh,
             enabled = uiState.source is MovieGridSource.Category,
             modifier = Modifier
                 .fillMaxSize()
                 .padding(top = innerPadding.calculateTopPadding()),
         ) {
-            GridContent(uiState, onMovieClick, onRefresh, contentPadding)
-        }
-    }
-}
-
-/** The grid, or the message or progress that stands in for it. */
-@Composable
-private fun GridContent(
-    uiState: MovieGridUiState,
-    onMovieClick: (Movie) -> Unit,
-    onRefresh: () -> Unit,
-    contentPadding: PaddingValues,
-) {
-    when {
-        uiState.movies.isNotEmpty() -> MovieGrid(
-            movies = uiState.movies,
-            onMovieClick = onMovieClick,
-            contentPadding = contentPadding,
-        )
-
-        uiState.showEmpty -> ScrollableMessage {
-            MessageState(
-                icon = CineScopeIcons.FavoriteBorder,
-                title = stringResource(R.string.favorites_empty_title),
-                body = stringResource(R.string.favorites_empty_body),
-                modifier = Modifier.testTag(MovieGridTestTags.EMPTY),
+            PagedMovieGrid(
+                movies = movies,
+                isOnline = uiState.isOnline,
+                onMovieClick = onMovieClick,
+                modifier = Modifier.testTag(MovieGridTestTags.GRID),
+                contentPadding = contentPadding,
+                emptyContent = {
+                    if (uiState.source == MovieGridSource.Favorites) {
+                        ScrollableMessage {
+                            MessageState(
+                                icon = CineScopeIcons.FavoriteBorder,
+                                title = stringResource(R.string.favorites_empty_title),
+                                body = stringResource(R.string.favorites_empty_body),
+                                modifier = Modifier.testTag(MovieGridTestTags.EMPTY),
+                            )
+                        }
+                    }
+                },
             )
-        }
-
-        uiState.showOfflineError -> ScrollableMessage {
-            MessageState(
-                icon = CineScopeIcons.Offline,
-                title = stringResource(R.string.offline_title),
-                body = stringResource(R.string.offline_body),
-                modifier = Modifier.testTag(MovieGridTestTags.OFFLINE),
-            )
-        }
-
-        uiState.showLoadError -> ScrollableMessage {
-            MessageState(
-                icon = CineScopeIcons.Movie,
-                title = stringResource(R.string.load_error_title),
-                actionLabel = retryLabel(),
-                onAction = onRefresh,
-                modifier = Modifier.testTag(MovieGridTestTags.LOAD_ERROR),
-            )
-        }
-
-        uiState.isLoading -> Box(
-            Modifier.fillMaxSize(),
-            contentAlignment = Alignment.Center,
-        ) {
-            CircularProgressIndicator()
-        }
-    }
-}
-
-@Composable
-private fun MovieGrid(
-    movies: List<Movie>,
-    onMovieClick: (Movie) -> Unit,
-    contentPadding: PaddingValues,
-) {
-    LazyVerticalGrid(
-        columns = GridCells.Adaptive(GridCellMinWidth),
-        modifier = Modifier
-            .fillMaxSize()
-            .testTag(MovieGridTestTags.GRID),
-        contentPadding = contentPadding,
-        horizontalArrangement = Arrangement.spacedBy(GridSpacing),
-        verticalArrangement = Arrangement.spacedBy(GridSpacing),
-    ) {
-        items(movies, key = { it.movieId }) { movie ->
-            MovieCard(movie = movie, onClick = { onMovieClick(movie) })
         }
     }
 }
@@ -250,23 +188,17 @@ private val MovieGridSource.titleRes: Int
 object MovieGridTestTags {
     const val GRID = "movie_grid"
     const val EMPTY = "grid_empty"
-    const val OFFLINE = "grid_offline"
-    const val LOAD_ERROR = "grid_load_error"
 }
 
 @Preview
 @Composable
 private fun MovieGridScreenPreview() {
+    val movies = List(6) { i -> Movie(i, "Movie $i", "", "", "Overview", 7.5, "2026-01-01") }
     CineScopeTheme {
         MovieGridScreen(
-            uiState = MovieGridUiState(
-                source = MovieGridSource.Category(MovieCategory.POPULAR),
-                movies = List(6) { i ->
-                    Movie(i, "Movie $i", "", "", "Overview", 7.5, "2026-01-01")
-                },
-            ),
+            uiState = MovieGridUiState(MovieGridSource.Category(MovieCategory.POPULAR)),
+            movies = flowOf(completePagingData(movies)).collectAsLazyPagingItems(),
             onMovieClick = {},
-            onRefresh = {},
             onRemoveAllFavorites = {},
             onNavigateUp = {},
         )
@@ -278,9 +210,9 @@ private fun MovieGridScreenPreview() {
 private fun MovieGridScreenEmptyFavoritesPreview() {
     CineScopeTheme {
         MovieGridScreen(
-            uiState = MovieGridUiState(source = MovieGridSource.Favorites, showEmpty = true),
+            uiState = MovieGridUiState(MovieGridSource.Favorites),
+            movies = flowOf(completePagingData<Movie>()).collectAsLazyPagingItems(),
             onMovieClick = {},
-            onRefresh = {},
             onRemoveAllFavorites = {},
         )
     }

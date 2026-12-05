@@ -2,6 +2,8 @@ package io.github.tarekbohdima.cinescope.feature.home
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import androidx.paging.PagingData
+import androidx.paging.cachedIn
 import dagger.assisted.Assisted
 import dagger.assisted.AssistedFactory
 import dagger.assisted.AssistedInject
@@ -9,25 +11,23 @@ import dagger.hilt.android.lifecycle.HiltViewModel
 import io.github.tarekbohdima.cinescope.core.data.FavoritesRepository
 import io.github.tarekbohdima.cinescope.core.data.MovieRepository
 import io.github.tarekbohdima.cinescope.core.data.NetworkMonitor
+import io.github.tarekbohdima.cinescope.core.data.completePagingData
 import io.github.tarekbohdima.cinescope.core.model.Movie
 import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.combine
-import kotlinx.coroutines.flow.filter
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
-import timber.log.Timber
 
 /**
- * One grid of movies: a TMDb list or the favorites. The [MovieGridSource] comes from the
+ * One grid of movies: a TMDb list, paged, or the favorites. The [MovieGridSource] comes from the
  * navigation key through Hilt assisted injection (Factory pattern), like `DetailViewModel`.
  */
 @HiltViewModel(assistedFactory = MovieGridViewModel.Factory::class)
 class MovieGridViewModel @AssistedInject constructor(
     @Assisted private val source: MovieGridSource,
-    private val movieRepository: MovieRepository,
+    movieRepository: MovieRepository,
     private val favoritesRepository: FavoritesRepository,
     networkMonitor: NetworkMonitor,
 ) : ViewModel() {
@@ -37,75 +37,25 @@ class MovieGridViewModel @AssistedInject constructor(
         fun create(source: MovieGridSource): MovieGridViewModel
     }
 
-    /** A remote list's last successful result; null until it first loads. */
-    private val remote = MutableStateFlow<List<Movie>?>(null)
-    private val loadFailed = MutableStateFlow(false)
-    private val isRefreshing = MutableStateFlow(false)
+    /**
+     * The movies, page by page. Favorites are a live Room query of a few movies: each change is
+     * one complete page, so both sources share the paged grid.
+     */
+    val movies: Flow<PagingData<Movie>> = when (source) {
+        is MovieGridSource.Category -> movieRepository.pagedMovies(source.category)
+        MovieGridSource.Favorites -> favoritesRepository.favorites().map { completePagingData(it) }
+    }.cachedIn(viewModelScope)
 
-    // null = not known yet, so the offline message doesn't flash at startup.
-    private val isOnline: StateFlow<Boolean?> = networkMonitor.isOnline
-        .stateIn(viewModelScope, SharingStarted.Eagerly, initialValue = null)
-
-    private val movies: Flow<List<Movie>?> = when (source) {
-        is MovieGridSource.Category -> remote
-        MovieGridSource.Favorites -> favoritesRepository.favorites()
-    }
-
-    val uiState: StateFlow<MovieGridUiState> =
-        combine(movies, loadFailed, isOnline, isRefreshing) { movies, failed, online, refreshing ->
-            val isRemote = source is MovieGridSource.Category
-            val nothingLoaded = movies == null
-            MovieGridUiState(
-                source = source,
-                movies = movies.orEmpty(),
-                isLoading = nothingLoaded && !failed && online != false,
-                showOfflineError = isRemote && nothingLoaded && online == false,
-                showLoadError = isRemote && nothingLoaded && failed && online == true,
-                showEmpty = !isRemote && movies.isNullOrEmpty(),
-                isRefreshing = refreshing,
-            )
-        }.stateIn(
+    val uiState: StateFlow<MovieGridUiState> = networkMonitor.isOnline
+        .map { MovieGridUiState(source, isOnline = it) }
+        .stateIn(
             scope = viewModelScope,
             started = SharingStarted.WhileSubscribed(STATE_FLOW_STOP_TIMEOUT_MS),
-            initialValue = MovieGridUiState(source = source, isLoading = true),
+            initialValue = MovieGridUiState(source),
         )
-
-    init {
-        if (source is MovieGridSource.Category) {
-            // Load on the first validated connection, and again whenever it comes back.
-            viewModelScope.launch {
-                isOnline.filter { it == true }.collect { launch { fetch(source) } }
-            }
-        }
-    }
-
-    /** Pull-to-refresh and "Try again". Favorites are a live Room query: nothing to do. */
-    fun refresh() {
-        if (source !is MovieGridSource.Category || isOnline.value != true) return
-        viewModelScope.launch {
-            isRefreshing.value = true
-            try {
-                fetch(source)
-            } finally {
-                isRefreshing.value = false
-            }
-        }
-    }
 
     fun removeAllFavorites() {
         viewModelScope.launch { favoritesRepository.clear() }
-    }
-
-    private suspend fun fetch(source: MovieGridSource.Category) {
-        runCatching { movieRepository.movies(source.category) }
-            .onSuccess {
-                remote.value = it
-                loadFailed.value = false
-            }
-            .onFailure {
-                Timber.w(it, "Fetching %s movies failed", source.category)
-                loadFailed.value = true
-            }
     }
 
     private companion object {

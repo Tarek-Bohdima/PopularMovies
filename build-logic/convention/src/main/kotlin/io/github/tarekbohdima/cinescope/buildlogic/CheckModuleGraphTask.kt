@@ -68,6 +68,9 @@ abstract class CheckModuleGraphTask : DefaultTask() {
         TESTING,
         INFRASTRUCTURE,
         DATA,
+
+        /** Shared feature UI (:core:ui): the paged grid. Uses only the design system and Paging. */
+        UI,
         FEATURE,
         APP,
 
@@ -85,6 +88,8 @@ abstract class CheckModuleGraphTask : DefaultTask() {
                     INFRASTRUCTURE
 
                 path == ":core:data" -> DATA
+
+                path == ":core:ui" -> UI
 
                 path.startsWith(":feature:") -> FEATURE
 

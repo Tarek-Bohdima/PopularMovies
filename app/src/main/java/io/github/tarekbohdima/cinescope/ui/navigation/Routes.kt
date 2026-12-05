@@ -19,6 +19,10 @@ sealed interface Route : Parcelable
 @Parcelize
 data object HomeRoute : Route
 
+/** The Search tab's root: title search and genres. */
+@Parcelize
+data object SearchRoute : Route
+
 /** The Library tab's root: favorites. */
 @Parcelize
 data object LibraryRoute : Route
@@ -28,7 +32,8 @@ data object LibraryRoute : Route
 data class CategoryRoute(val category: MovieCategory) : Route
 
 /**
- * One movie. [listTab] is the tab whose grid it was opened from (a category or the library): on
+ * One movie. [listTab] is the tab whose grid it was opened from (a category, search or the
+ * library): on
  * wide windows it then shows in a detail pane beside that grid. It is null when the movie was
  * opened from the home feed, where it is a full screen. The tab also keys the list-detail scene,
  * so a movie open on one tab never shows beside another tab's grid.
@@ -43,5 +48,6 @@ enum class TopLevelDestination(
     @StringRes val label: Int,
 ) {
     HOME(HomeRoute, R.drawable.ic_nav_home, R.string.nav_home),
+    SEARCH(SearchRoute, R.drawable.ic_nav_search, R.string.nav_search),
     LIBRARY(LibraryRoute, R.drawable.ic_nav_library, R.string.nav_library),
 }

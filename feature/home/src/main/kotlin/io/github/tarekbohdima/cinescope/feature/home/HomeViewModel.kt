@@ -121,6 +121,6 @@ class HomeViewModel @Inject constructor(
     private companion object {
         const val STATE_FLOW_STOP_TIMEOUT_MS = 5_000L
         const val FEATURED_COUNT = 10
-        val FEATURED_CATEGORY = MovieCategory.POPULAR
+        val FEATURED_CATEGORY = MovieCategory.TRENDING
     }
 }
