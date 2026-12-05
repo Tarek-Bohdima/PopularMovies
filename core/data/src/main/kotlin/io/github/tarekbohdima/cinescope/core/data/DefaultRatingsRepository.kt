@@ -25,7 +25,7 @@ internal class DefaultRatingsRepository @Inject constructor(
     private val clock: Clock,
 ) : RatingsRepository {
 
-    override suspend fun ratings(movie: Movie, imdbId: String?): MovieRatings {
+    override suspend fun ratings(movie: Movie, imdbId: suspend () -> String?): MovieRatings {
         val cached = local.cached(movie.movieId)
         val external = if (cached != null && cached.isFresh()) {
             cached.ratings
@@ -44,10 +44,10 @@ internal class DefaultRatingsRepository @Inject constructor(
 
     private suspend fun refresh(
         movieId: Int,
-        knownImdbId: String?,
+        knownImdbId: suspend () -> String?,
         stale: CachedRatings?,
     ): MovieRatings = try {
-        val imdbId = knownImdbId ?: stale?.imdbId ?: movieNetwork.imdbId(movieId)
+        val imdbId = stale?.imdbId ?: knownImdbId() ?: movieNetwork.imdbId(movieId)
         val ratings = imdbId?.let { ratingsNetwork.ratings(it) } ?: MovieRatings()
         local.save(movieId, CachedRatings(imdbId, ratings, clock.millis()))
         ratings

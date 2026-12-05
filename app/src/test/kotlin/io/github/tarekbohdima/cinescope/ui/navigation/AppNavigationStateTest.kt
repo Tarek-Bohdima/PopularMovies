@@ -74,12 +74,12 @@ class AppNavigationStateTest {
                 MovieDetailRoute(sampleMovie(1), TopLevelDestination.SEARCH),
                 MovieDetailRoute(sampleMovie(2), TopLevelDestination.SEARCH),
             ),
-            state.backStack.filterIsInstance<MovieDetailRoute>(),
+            state.backStack.filterIsInstance<MovieDetailRoute>().withoutInstances(),
         )
         state.back()
         assertEquals(
             MovieDetailRoute(sampleMovie(1), TopLevelDestination.SEARCH),
-            state.backStack.last(),
+            state.backStack.withoutInstances().last(),
         )
     }
 
@@ -87,7 +87,10 @@ class AppNavigationStateTest {
     fun relatedMovieFromTheFeed_isFullScreenToo() {
         state.openMovie(sampleMovie(1))
         state.openRelatedMovie(sampleMovie(2))
-        assertEquals(MovieDetailRoute(sampleMovie(2), listTab = null), state.backStack.last())
+        assertEquals(
+            MovieDetailRoute(sampleMovie(2), listTab = null),
+            state.backStack.withoutInstances().last(),
+        )
     }
 
     @Test
@@ -103,14 +106,17 @@ class AppNavigationStateTest {
                 LibraryRoute,
                 MovieDetailRoute(sampleMovie(4), TopLevelDestination.LIBRARY),
             ),
-            state.backStack,
+            state.backStack.withoutInstances(),
         )
     }
 
     @Test
     fun movieFromTheFeed_isFullScreen() {
         state.openMovie(sampleMovie(1))
-        assertEquals(MovieDetailRoute(sampleMovie(1), listTab = null), state.backStack.last())
+        assertEquals(
+            MovieDetailRoute(sampleMovie(1), listTab = null),
+            state.backStack.withoutInstances().last(),
+        )
     }
 
     @Test
@@ -141,4 +147,21 @@ class AppNavigationStateTest {
         assertEquals(state.current, restored.current)
         assertEquals(state.backStack, restored.backStack)
     }
+
+    @Test
+    fun eachOpening_getsItsOwnInstanceEvenAfterRestore() {
+        state.openMovie(sampleMovie(1))
+        state.openRelatedMovie(sampleMovie(2))
+        state.openRelatedMovie(sampleMovie(1))
+        val restored = AppNavigationState.restore(state.save())
+        restored.openRelatedMovie(sampleMovie(2))
+
+        val details = restored.backStack.filterIsInstance<MovieDetailRoute>()
+        assertEquals(listOf(1, 2, 1, 2), details.map { it.movie.movieId })
+        assertEquals(details.size, details.distinct().size)
+    }
+
+    /** The stack with instance ids zeroed, to compare against hand-built routes. */
+    private fun List<Route>.withoutInstances(): List<Route> =
+        map { (it as? MovieDetailRoute)?.copy(instance = 0) ?: it }
 }

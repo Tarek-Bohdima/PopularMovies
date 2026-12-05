@@ -15,6 +15,7 @@ import io.github.tarekbohdima.cinescope.core.model.MovieRatings
 import io.github.tarekbohdima.cinescope.core.model.Review
 import io.github.tarekbohdima.cinescope.core.model.Trailer
 import io.github.tarekbohdima.cinescope.core.model.withTmdbRating
+import kotlinx.coroutines.async
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -59,14 +60,18 @@ class DetailViewModel @AssistedInject constructor(
     )
 
     init {
-        viewModelScope.launch {
-            val loaded = runCatching { movieRepository.details(movie.movieId) }
+        val loadedDetails = viewModelScope.async {
+            runCatching { movieRepository.details(movie.movieId) }
                 .onSuccess { details.value = it }
                 .onFailure { Timber.w(it, "Fetching movie details failed") }
                 .getOrNull()
-            // The details carry the IMDb id, which saves the ratings lookup a request. The
-            // repository already degrades to cached or TMDb-only ratings on network errors.
-            ratings.value = ratingsRepository.ratings(movie, loaded?.imdbId)
+        }
+        viewModelScope.launch {
+            // Runs alongside the details call: fresh cached ratings show at once. Only a refresh
+            // without a cached IMDb id waits for the details, which carry it and save the ratings
+            // lookup a request. The repository already degrades to cached or TMDb-only ratings on
+            // network errors.
+            ratings.value = ratingsRepository.ratings(movie) { loadedDetails.await()?.imdbId }
         }
     }
 
