@@ -16,4 +16,7 @@ interface MovieNetworkDataSource {
     suspend fun reviews(movieId: Int): List<Review>
 
     suspend fun trailers(movieId: Int): List<Trailer>
+
+    /** The movie's IMDb id (e.g. "tt1375666"), or null when TMDb doesn't have one. */
+    suspend fun imdbId(movieId: Int): String?
 }

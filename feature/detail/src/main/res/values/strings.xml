@@ -8,5 +8,11 @@
     <string name="collapse_review">Show less</string>
     <string name="like_unlike">Like/Unlike</string>
     <string name="navigate_up">Navigate up</string>
-    <string name="rating">Rating</string>
+    <string name="ratings_title">Ratings</string>
+    <string name="rating_source_imdb">IMDb</string>
+    <string name="rating_source_rotten_tomatoes">Rotten Tomatoes</string>
+    <string name="rating_source_metacritic">Metacritic</string>
+    <string name="rating_source_tmdb">TMDb</string>
+    <string name="rotten_tomatoes_link">See on Rotten Tomatoes</string>
+    <string name="ratings_attribution">External ratings from OMDb</string>
 </resources>

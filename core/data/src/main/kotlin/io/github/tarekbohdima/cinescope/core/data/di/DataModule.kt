@@ -2,12 +2,16 @@ package io.github.tarekbohdima.cinescope.core.data.di
 
 import dagger.Binds
 import dagger.Module
+import dagger.Provides
 import dagger.hilt.InstallIn
 import dagger.hilt.components.SingletonComponent
 import io.github.tarekbohdima.cinescope.core.data.DefaultFavoritesRepository
 import io.github.tarekbohdima.cinescope.core.data.DefaultMovieRepository
+import io.github.tarekbohdima.cinescope.core.data.DefaultRatingsRepository
 import io.github.tarekbohdima.cinescope.core.data.FavoritesRepository
 import io.github.tarekbohdima.cinescope.core.data.MovieRepository
+import io.github.tarekbohdima.cinescope.core.data.RatingsRepository
+import java.time.Clock
 import javax.inject.Singleton
 
 /** Binds each public repository interface to its internal implementation. */
@@ -21,4 +25,14 @@ internal interface DataModule {
     @Binds
     @Singleton
     fun bindFavoritesRepository(impl: DefaultFavoritesRepository): FavoritesRepository
+
+    @Binds
+    @Singleton
+    fun bindRatingsRepository(impl: DefaultRatingsRepository): RatingsRepository
+
+    companion object {
+        /** Wall-clock time for cache expiry; tests pass a fixed clock instead. */
+        @Provides
+        fun clock(): Clock = Clock.systemUTC()
+    }
 }

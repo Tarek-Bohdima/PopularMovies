@@ -24,6 +24,9 @@ internal class RetrofitMovieNetworkDataSource @Inject constructor(private val ap
 
     override suspend fun trailers(movieId: Int): List<Trailer> =
         api.getTrailers(movieId).results.map { it.toDomain() }
+
+    override suspend fun imdbId(movieId: Int): String? =
+        api.getExternalIds(movieId).imdbId?.takeIf { it.isNotBlank() }
 }
 
 /** TMDb path segment for each list. */

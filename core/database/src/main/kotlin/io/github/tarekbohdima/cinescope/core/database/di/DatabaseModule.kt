@@ -12,7 +12,10 @@ import dagger.hilt.components.SingletonComponent
 import io.github.tarekbohdima.cinescope.core.database.AppDatabase
 import io.github.tarekbohdima.cinescope.core.database.FavoritesLocalDataSource
 import io.github.tarekbohdima.cinescope.core.database.MovieDao
+import io.github.tarekbohdima.cinescope.core.database.RatingsDao
+import io.github.tarekbohdima.cinescope.core.database.RatingsLocalDataSource
 import io.github.tarekbohdima.cinescope.core.database.RoomFavoritesLocalDataSource
+import io.github.tarekbohdima.cinescope.core.database.RoomRatingsLocalDataSource
 import javax.inject.Singleton
 
 @Module
@@ -22,6 +25,10 @@ internal interface DatabaseModule {
     @Binds
     @Singleton
     fun bindFavoritesLocalDataSource(impl: RoomFavoritesLocalDataSource): FavoritesLocalDataSource
+
+    @Binds
+    @Singleton
+    fun bindRatingsLocalDataSource(impl: RoomRatingsLocalDataSource): RatingsLocalDataSource
 
     companion object {
         @Provides
@@ -36,5 +43,8 @@ internal interface DatabaseModule {
 
         @Provides
         fun movieDao(appDatabase: AppDatabase): MovieDao = appDatabase.movieDao()
+
+        @Provides
+        fun ratingsDao(appDatabase: AppDatabase): RatingsDao = appDatabase.ratingsDao()
     }
 }
