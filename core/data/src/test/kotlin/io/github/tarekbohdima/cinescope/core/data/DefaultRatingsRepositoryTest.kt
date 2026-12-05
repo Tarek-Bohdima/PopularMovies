@@ -64,6 +64,16 @@ class DefaultRatingsRepositoryTest {
     }
 
     @Test
+    fun cacheFromTheFuture_countsAsStale() = runTest {
+        // Fetched while the device clock was a day ahead; the clock has since been corrected.
+        whenever(local.cached(1)).thenReturn(cached(listOf(imdb), ageDays = -1))
+        whenever(ratingsNetwork.ratings("tt1")).thenReturn(MovieRatings(listOf(metacritic)))
+
+        assertEquals(MovieRatings(listOf(metacritic, tmdb)), repository.ratings(movie))
+        verify(local).save(1, CachedRatings("tt1", MovieRatings(listOf(metacritic)), now))
+    }
+
+    @Test
     fun staleCache_isServedWhenTheRefreshFails() = runTest {
         whenever(local.cached(1)).thenReturn(cached(listOf(imdb), ageDays = 8))
         whenever(ratingsNetwork.ratings("tt1")).thenAnswer { throw IOException("limit") }

@@ -11,6 +11,7 @@ import io.github.tarekbohdima.cinescope.core.model.Trailer
 import io.github.tarekbohdima.cinescope.core.testing.MainDispatcherRule
 import io.github.tarekbohdima.cinescope.core.testing.sampleMovie
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
@@ -23,6 +24,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
+import org.mockito.kotlin.doSuspendableAnswer
 import org.mockito.kotlin.mock
 import org.mockito.kotlin.never
 import org.mockito.kotlin.verify
@@ -82,6 +84,22 @@ class DetailViewModelTest {
         val vm = newViewModel()
         collect(vm)
         assertEquals(ratings, vm.uiState.value.ratings)
+    }
+
+    @Test
+    fun tmdbScore_showsBeforeTheRatingsLookupFinishes() = runTest(UnconfinedTestDispatcher()) {
+        // The lookup (TMDb external_ids + OMDb) never returns, e.g. on a captive network.
+        whenever(ratingsRepository.ratings(seedMovie)).doSuspendableAnswer { awaitCancellation() }
+        val vm = newViewModel()
+        assertEquals(
+            listOf(Rating(RatingSource.TMDB, "7.5/10", 75)),
+            vm.uiState.value.ratings.ratings,
+        )
+        collect(vm)
+        assertEquals(
+            listOf(Rating(RatingSource.TMDB, "7.5/10", 75)),
+            vm.uiState.value.ratings.ratings,
+        )
     }
 
     @Test

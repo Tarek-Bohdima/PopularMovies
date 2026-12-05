@@ -57,8 +57,15 @@ class OmdbRatingsNetworkDataSourceTest {
     @Test
     fun ratings_isEmptyWhenOmdbDoesNotKnowTheMovie() = runTest {
         whenever(api.movie("tt0", tomatoes = true))
-            .thenReturn(OmdbMovieDto(response = "False", error = "Error getting data."))
+            .thenReturn(OmdbMovieDto(response = "False", error = "Movie not found!"))
         assertEquals(MovieRatings(), dataSource.ratings("tt0"))
+    }
+
+    @Test(expected = IOException::class)
+    fun ratings_treatsTheAmbiguousErrorGettingDataAsAFailure() = runTest {
+        whenever(api.movie("tt0", tomatoes = true))
+            .thenReturn(OmdbMovieDto(response = "False", error = "Error getting data."))
+        dataSource.ratings("tt0")
     }
 
     @Test(expected = IOException::class)

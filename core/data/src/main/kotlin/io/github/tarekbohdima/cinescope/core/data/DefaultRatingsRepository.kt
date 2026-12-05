@@ -4,16 +4,13 @@ import io.github.tarekbohdima.cinescope.core.database.CachedRatings
 import io.github.tarekbohdima.cinescope.core.database.RatingsLocalDataSource
 import io.github.tarekbohdima.cinescope.core.model.Movie
 import io.github.tarekbohdima.cinescope.core.model.MovieRatings
-import io.github.tarekbohdima.cinescope.core.model.Rating
-import io.github.tarekbohdima.cinescope.core.model.RatingSource
+import io.github.tarekbohdima.cinescope.core.model.withTmdbRating
 import io.github.tarekbohdima.cinescope.core.network.MovieNetworkDataSource
 import io.github.tarekbohdima.cinescope.core.network.RatingsNetworkDataSource
 import java.time.Clock
-import java.util.Locale
 import java.util.concurrent.TimeUnit
 import javax.inject.Inject
 import kotlin.coroutines.cancellation.CancellationException
-import kotlin.math.roundToInt
 import timber.log.Timber
 
 /**
@@ -35,10 +32,15 @@ internal class DefaultRatingsRepository @Inject constructor(
         } else {
             refresh(movie.movieId, stale = cached)
         }
-        return external.withTmdbScore(movie.voteAverage)
+        return external.withTmdbRating(movie)
     }
 
-    private fun CachedRatings.isFresh() = clock.millis() - fetchedAtMillis < CACHE_TTL_MILLIS
+    /**
+     * Younger than the TTL. A fetch time in the future (the device clock was ahead when it was
+     * cached and has since been corrected) counts as stale, so the entry can't outlive the TTL.
+     */
+    private fun CachedRatings.isFresh() =
+        clock.millis() - fetchedAtMillis in 0 until CACHE_TTL_MILLIS
 
     private suspend fun refresh(movieId: Int, stale: CachedRatings?): MovieRatings = try {
         val imdbId = stale?.imdbId ?: movieNetwork.imdbId(movieId)
@@ -56,18 +58,7 @@ internal class DefaultRatingsRepository @Inject constructor(
         stale?.ratings ?: MovieRatings()
     }
 
-    private fun MovieRatings.withTmdbScore(voteAverage: Double): MovieRatings {
-        if (voteAverage <= 0.0) return this
-        val tmdb = Rating(
-            source = RatingSource.TMDB,
-            value = String.format(Locale.ROOT, "%.1f/%d", voteAverage, TMDB_SCALE),
-            score = (voteAverage * TMDB_SCALE).roundToInt().coerceIn(0, TMDB_SCALE * TMDB_SCALE),
-        )
-        return copy(ratings = (ratings.filter { it.source != RatingSource.TMDB } + tmdb))
-    }
-
     private companion object {
         val CACHE_TTL_MILLIS = TimeUnit.DAYS.toMillis(7)
-        const val TMDB_SCALE = 10
     }
 }

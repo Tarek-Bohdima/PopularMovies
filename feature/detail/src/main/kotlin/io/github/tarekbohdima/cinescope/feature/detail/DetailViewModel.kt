@@ -13,6 +13,7 @@ import io.github.tarekbohdima.cinescope.core.model.Movie
 import io.github.tarekbohdima.cinescope.core.model.MovieRatings
 import io.github.tarekbohdima.cinescope.core.model.Review
 import io.github.tarekbohdima.cinescope.core.model.Trailer
+import io.github.tarekbohdima.cinescope.core.model.withTmdbRating
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -40,7 +41,10 @@ class DetailViewModel @AssistedInject constructor(
 
     private val reviews = MutableStateFlow<List<Review>>(emptyList())
     private val trailers = MutableStateFlow<List<Trailer>>(emptyList())
-    private val ratings = MutableStateFlow(MovieRatings())
+
+    // TMDb's score is already in memory: show it at once, and let the repository result (which
+    // may wait on OMDb) replace it.
+    private val ratings = MutableStateFlow(MovieRatings().withTmdbRating(movie))
 
     val uiState: StateFlow<DetailUiState> = combine(
         reviews,
@@ -58,7 +62,7 @@ class DetailViewModel @AssistedInject constructor(
     }.stateIn(
         scope = viewModelScope,
         started = SharingStarted.WhileSubscribed(STATE_FLOW_STOP_TIMEOUT_MS),
-        initialValue = DetailUiState(movie = movie),
+        initialValue = DetailUiState(movie = movie, ratings = ratings.value),
     )
 
     init {
