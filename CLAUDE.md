@@ -30,7 +30,7 @@ Android app — Udacity Android Developer Nanodegree "Popular Movies" Stage 2 su
 | Static analysis | **Detekt** | Pending. |
 | Image loading | **Coil** (Compose-native, behind `ImageLoader` interface) | Done — #23. |
 | Navigation | **Navigation-Compose** (or Navigation 3 when stable — see android/skills `navigation-3`) | Pending — comes with the Compose migration. |
-| Local persistence (structured) | Room — exposes Flows, not LiveData | Done — #20. |
+| Local persistence (structured) | **Room 3** (`androidx.room3`) — exposes Flows, not LiveData | Done — #20 (Flow), #39 (Room 3). |
 | Local persistence (key/value) | **DataStore** (Preferences DataStore for simple key/value, Proto DataStore for typed). **Forbidden: `SharedPreferences`, `PreferenceManager`, `getDefaultSharedPreferences`, anything in `androidx.preference:*`.** | N/A — no key/value usage in the app yet. Rule stays in force for any future settings screen. |
 | Networking | Retrofit + OkHttp + **kotlinx.serialization** + coroutine `suspend` functions | Done — #20 (`suspend`) + #24 (kotlinx). |
 | JSON | **kotlinx.serialization** (compile-time, no reflection). If Moshi is unavoidable in some module, use **Moshi codegen** (`com.squareup.moshi:moshi-kotlin-codegen` via KSP) — never the reflective `KotlinJsonAdapterFactory`. | Done — #24. |
@@ -145,7 +145,7 @@ Current direct deps (canonical versions live in `gradle/libs.versions.toml`):
 - **Lifecycle** 2.11.1 (`runtime-ktx` + `viewmodel-ktx`; no LiveData artifact is declared — `lifecycle-livedata-core` only arrives transitively via AppCompat/Fragment and must not be used)
 - **Retrofit** 3.0.0 + `converter-kotlinx-serialization`; **OkHttp** 5.5.1 pinned via `platform(okhttp-bom)` (Retrofit 3 is built against 4.12; 5.x is the resolved runtime). `okhttp-logging-interceptor` was removed in #34 — nothing used it.
 - **kotlinx.serialization** 1.13.0 (the only JSON library; no Moshi/Gson) (`Json { ignoreUnknownKeys = true; explicitNulls = false }`)
-- **Room** 2.8.5 (DAO returns `Flow<…>`; writes are `suspend`). Room 3 (`androidx.room3`) is KSP-only — migration tracked in #39.
+- **Room 3** 3.0.3 (`androidx.room3.*` imports, KSP-only, #39; DAO returns `Flow<…>`; writes are `suspend`) + **`androidx.sqlite:sqlite-framework`** 2.7.1 for `AndroidSQLiteDriver` (Room 3 requires a `SQLiteDriver`; the framework driver uses the OS SQLite and ships no native `.so`). The `androidx.room3` Gradle plugin exports the schema to `app/schemas/` (`room3 { schemaDirectory(...) }`) — **commit every schema JSON**; a schema change must bump `version` and come with a reviewed schema diff. The Room 3 schema's identity hash equals the one Room 2.8 wrote, so existing installs upgrade without `fallbackToDestructiveMigration` wiping favorites (verified on device).
 - **Coil** 3.6.3 (`io.coil-kt.coil3`, + `coil-network-okhttp` because Coil 3 ships no network fetcher; hidden behind `ui.image.ImageLoader`)
 - **Activity** 1.13.0 (for `by viewModels()` reaching Hilt's factory); **Core** 1.19.1; **AppCompat 1.7.1** — pinned explicitly because the edge-to-edge `offsetContentBelowActionBar()` depends on 1.7's content layout (1.2.0 was declared before, and 1.7.1 only arrived transitively via Coil's `appcompat-resources`). Don't let it float.
 - **Timber** 5.0.1 (#34; the old `disable += "LintError"` workaround for Timber 4's lint detector is gone)
@@ -169,7 +169,7 @@ MVVM + single-Repository, DI via **Hilt**. The data, DI, imaging, and JSON layer
 - Modules live in `di/module/` and use `@Module @InstallIn(SingletonComponent::class)`:
   - `NetworkModule` (Retrofit + `kotlinx.serialization.Json` + `converter-kotlinx-serialization`, `@Singleton`).
   - `OkHttpClientModule` (`@Singleton`).
-  - `FavoriteDatabaseModule` (Room AppDatabase + MovieDao via `@ApplicationContext Context`).
+  - `FavoriteDatabaseModule` (Room 3 `AppDatabase` built with `Room.databaseBuilder<AppDatabase>(context, name).setDriver(AndroidSQLiteDriver())` + `MovieDao`, via `@ApplicationContext Context`).
   - `RepositoryModule` (`@Binds @Singleton bindMovieRepository(impl: MovieRepositoryImpl): MovieRepository`) — the headline abstraction-principle binding.
   - `NetworkMonitorModule` (`@Provides @Singleton networkMonitor(@ApplicationContext)` — builds the `ConnectivityManager` + `NetworkRequest` and returns `ConnectivityManagerNetworkMonitor`).
 - ViewModels are constructor-injected (`@HiltViewModel class FooViewModel @Inject constructor(repository: MovieRepository, ...)`). Activities use `by viewModels<FooViewModel>()`. **No more `*ViewModelFactory` classes**, and no more `(application as MoviesApp).movieComponent.getAppRepository()` Demeter chains — both gone with #21.
@@ -189,7 +189,6 @@ MVVM + single-Repository, DI via **Hilt**. The data, DI, imaging, and JSON layer
 
 - **UI → Compose + Navigation-Compose.** Two Activities (`MainActivity` RecyclerView grid + `DetailActivity`), `R.layout.*` XML, DataBinding `@BindingAdapter`s, ViewBinding flag. Sort mode (`"Popular"`/`"Top Rated"`/`"Favorites"`) is a `String` saved via `onSaveInstanceState` — that becomes `SavedStateHandle` / nav arg in the Compose VM. Both activities collapse into one `ComponentActivity` hosting a `NavHost`. Drop DataBinding + ViewBinding from `buildFeatures`. Use `coil3.compose.AsyncImage` to retire the `@BindingAdapter` indirection.
 - **UiState consolidation** per screen — fold the per-collection `StateFlow<List<Movie>>`s in `MainViewModel` and the `reviews` / `trailers` / `favoriteMovie` triple in `DetailViewModel` into a single immutable `UiState` data class per screen.
-- **Room 3** (`androidx.room3`) — #39.
 - **Spotless + Detekt** in the CI pipeline.
 - **`build-logic/` convention plugins** to retire the repeated config across modules (currently a single-module app, but laying the foundation now keeps the eventual multi-module split mechanical).
 - **Kotlin 2.5** once Hilt ships a `kotlin-metadata-jvm` that reads 2.5 metadata.
