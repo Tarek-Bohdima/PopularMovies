@@ -204,6 +204,8 @@ fun DetailScreen(
     val heroScrolledAway by remember {
         derivedStateOf { listState.firstVisibleItemIndex > 0 }
     }
+    // Beside its list (two panes) the status bar also spans the list: leave it to the theme.
+    LightStatusBarIcons(overDarkImage = showNavigateUp && !heroScrolledAway)
     Scaffold(
         modifier = modifier,
         topBar = {
