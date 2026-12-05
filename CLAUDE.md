@@ -10,7 +10,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 Android app — Udacity Android Developer Nanodegree "Popular Movies" Stage 2 submission. Browses popular/top-rated movies from TMDb, plus a local "favorites" collection with trailers and reviews on the detail screen. Every legacy source file carries an Udacity-honor-code header stating the code is reference-only; preserve that header on edits to existing files. New files may use a simpler license header or none.
 
-**Stack state.** The data, DI, imaging, and JSON layers have all been migrated to the §2 target stack (Kotlin + Coroutines/Flow + Hilt + Coil + kotlinx.serialization on AGP 9 / Gradle Kotlin DSL with a version catalog). What's still legacy is **the UI layer**: XML layouts, DataBinding/ViewBinding, two Activities. The Compose + Navigation-Compose migration is the last big lane. Until that lands, keep writing new UI in a Compose-friendly shape (`StateFlow<UiState>`, hoisted state) so the eventual swap is mechanical.
+**Stack state.** The data, DI, imaging, and JSON layers have all been migrated to the §2 target stack (Kotlin + Coroutines/Flow + Hilt + Room 3 + Coil + kotlinx.serialization on AGP 9 with built-in Kotlin + KSP / Gradle Kotlin DSL with a version catalog). What's still legacy is **the UI layer**: XML layouts, DataBinding/ViewBinding, two Activities. The Compose + Navigation-Compose migration is the last big lane. Until that lands, keep writing new UI in a Compose-friendly shape (`StateFlow<UiState>`, hoisted state) so the eventual swap is mechanical.
 
 ---
 
@@ -25,7 +25,7 @@ Android app — Udacity Android Developer Nanodegree "Popular Movies" Stage 2 su
 | DI | **Hilt** | Done — #21. |
 | Annotation processing | **KSP** | Done — #35 (Hilt + Room on KSP). DataBinding's processor has no KSP version, so it runs on AGP's `com.android.legacy-kapt` until Compose deletes DataBinding. |
 | Build | **Gradle Kotlin DSL** + **`gradle/libs.versions.toml`** version catalog + convention plugins in `build-logic/` | Partial — Gradle Kotlin DSL ✓, version catalog ✓; convention plugins / `build-logic/` still pending. |
-| Coverage | **Kover** | Done (≥60% line gate). |
+| Coverage | **Kover** | Partial — ≥60% line gate via `koverVerify`, enforced locally only; not yet a CI step (see §8). |
 | Format | **Spotless** (with ktlint) | Pending. |
 | Static analysis | **Detekt** | Pending. |
 | Image loading | **Coil** (Compose-native, behind `ImageLoader` interface) | Done — #23. |
@@ -200,9 +200,12 @@ MVVM + single-Repository, DI via **Hilt**. The data, DI, imaging, and JSON layer
 GitHub Actions at `.github/workflows/ci.yml` (added as part of the modernization). Runs on push to `master` and on every PR. Pipeline:
 
 1. JDK 21 (Amazon Corretto) — must match the vendor + version in `gradle/gradle-daemon-jvm.properties`, otherwise Gradle auto-provisions a second JDK on every run
-2. Gradle cache restore
-3. `./gradlew spotlessCheck detekt lint testDebugUnitTest assembleDebug` (plus `koverVerify` once thresholds are set)
-4. Uploads test + lint reports as artifacts on failure
+2. `gradle/actions/setup-gradle` (cache) + Gradle wrapper validation
+3. Fail fast if the `TMDB_API_KEY` secret is missing, then export it as a Gradle property
+4. Separate steps: `./gradlew lint`, `./gradlew testDebugUnitTest`, `./gradlew assembleDebug`
+5. Uploads `app/build/reports/` + lint HTML as artifacts on failure
+
+**Not yet in CI:** `koverVerify` (the 60% gate runs locally only), `spotlessCheck` and `detekt` (not wired). `ci.yml` keeps a commented-out step for them; enable it as each lands and update this list.
 
 The TMDb key is injected as the `TMDB_API_KEY` GitHub secret and re-exported as `ORG_GRADLE_PROJECT_myTMDBApiKey` (with the surrounding quotes a String `BuildConfigField` requires) in the workflow `env`. Do not log the key. Do not echo `gradle.properties` in CI logs.
 
