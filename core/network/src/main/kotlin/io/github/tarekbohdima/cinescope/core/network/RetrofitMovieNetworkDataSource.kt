@@ -13,11 +13,11 @@ internal class RetrofitMovieNetworkDataSource @Inject constructor(private val ap
     override suspend fun moviePage(category: MovieCategory, page: Int): MoviePage =
         api.getMovies(category.path, page).toDomain()
 
-    override suspend fun searchPage(query: String, page: Int, includeAdult: Boolean): MoviePage =
-        api.searchMovies(query, page, includeAdult).toDomain()
+    override suspend fun searchPage(query: String, page: Int): MoviePage =
+        api.searchMovies(query, page).toDomain()
 
-    override suspend fun genrePage(genreId: Int, page: Int, includeAdult: Boolean): MoviePage =
-        api.discoverMovies(genreId, page, sortBy = BY_POPULARITY, includeAdult).toDomain()
+    override suspend fun genrePage(genreId: Int, page: Int): MoviePage =
+        api.discoverMovies(genreId, page, sortBy = BY_POPULARITY).toDomain()
 
     override suspend fun genres(): List<Genre> = api.getGenres().genres.map { it.toDomain() }
 

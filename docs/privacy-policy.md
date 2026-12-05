@@ -10,7 +10,7 @@ Nothing. CineScope has no accounts, no sign-in, no ads, no analytics and no cras
 
 ## What stays on your device
 
-Your favorites, your watchlist, your settings (theme, grid size, where-to-watch region, adult titles) and a one-week cache of movie ratings are stored only on your device. Uninstalling the app or clearing its storage deletes them. Android's own backup may include them, as it does for any app you allow it to back up.
+Your favorites, your watchlist, your settings (theme, grid size, where-to-watch region) and a one-week cache of movie ratings are stored only on your device. Uninstalling the app or clearing its storage deletes them. Android's own backup may include them, as it does for any app you allow it to back up.
 
 ## Services the app talks to
 

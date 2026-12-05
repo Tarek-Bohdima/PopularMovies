@@ -21,6 +21,4 @@ interface UserPreferencesDataSource {
 
     /** An ISO 3166-1 alpha-2 code, or null to follow the device's locale. */
     suspend fun setWatchRegion(region: String?)
-
-    suspend fun setIncludeAdult(include: Boolean)
 }

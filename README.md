@@ -31,7 +31,7 @@ CineScope is an Android app for discovering movies from [The Movie DB][tmdb]: br
 - **Compare ratings** from IMDb, Metacritic and TMDb side by side, with a link to the movie's Rotten Tomatoes page. External ratings come from [OMDb][omdb] and are cached for a week.
 - **Keep a library**: the heart adds a movie to your favorites, and the bookmark puts it on your watchlist as *Want to watch* or *Watched*. The Library tab shows each shelf, sorted by when you added the movies, by title or by rating. Everything is stored on the device and works offline.
 - **Share** a movie through the system share sheet, as a link to its TMDb page.
-- **Make it yours** in the Settings tab: a dark, light or system theme, Material You colors on Android 12+, comfortable or compact grids, the country whose streaming offers you see, and whether search includes adult titles. You can also clear the cached ratings, and About credits every data source. Settings are kept on the device with DataStore.
+- **Make it yours** in the Settings tab: a dark, light or system theme, Material You colors on Android 12+, comfortable or compact grids, and the country whose streaming offers you see. You can also clear the cached ratings, and About credits every data source. Settings are kept on the device with DataStore.
 - **Reacts to connectivity changes live** — losing signal mid-session swaps to the offline UI within seconds; regaining signal auto-reloads the lists.
 
 ## Tech stack

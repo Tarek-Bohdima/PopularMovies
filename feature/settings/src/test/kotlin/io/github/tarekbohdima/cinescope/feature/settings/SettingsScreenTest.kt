@@ -32,7 +32,6 @@ class SettingsScreenTest {
     private var dynamicColor: Boolean? = null
     private var gridDensity: GridDensity? = null
     private var region: String? = "unset"
-    private var includeAdult: Boolean? = null
     private var cleared = 0
     private var opened: String? = null
 
@@ -51,7 +50,6 @@ class SettingsScreenTest {
                         onDynamicColor = { dynamicColor = it },
                         onGridDensity = { gridDensity = it },
                         onWatchRegion = { region = it },
-                        onIncludeAdult = { includeAdult = it },
                         onClearRatingsCache = { cleared++ },
                         onOpenLink = { opened = it },
                     ),
@@ -100,11 +98,9 @@ class SettingsScreenTest {
     }
 
     @Test
-    fun adultTitles_showsTheSettingAndToggles() {
-        setScreen(UserPreferences(includeAdult = true))
-        scrollTo("Adult titles")
-        composeRule.onNodeWithText("Adult titles").performClick()
-        assertEquals(false, includeAdult)
+    fun adultTitles_areNotASetting() {
+        setScreen(UserPreferences())
+        composeRule.onNodeWithText("Adult titles").assertDoesNotExist()
     }
 
     @Test

@@ -17,4 +17,5 @@ internal data class MovieDto(
     @SerialName("vote_average") val voteAverage: Double? = null,
     @SerialName("release_date") val releaseDate: String? = null,
     @SerialName("genre_ids") val genreIds: List<Int> = emptyList(),
+    @SerialName("adult") val adult: Boolean = false,
 )

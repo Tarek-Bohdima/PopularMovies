@@ -22,9 +22,10 @@ internal fun MovieDto.toDomain(): Movie = Movie(
 
 // TMDb can repeat an entry within a list. Movie ids must be unique downstream (the Compose grids
 // key items by movieId and throw on a duplicate key), so drop repeats here, keeping the first.
-// Repeats across pages are dropped by the paging layer in :core:data.
+// Repeats across pages are dropped by the paging layer in :core:data. Adult titles are dropped
+// too: they're never requested, and Play doesn't allow pornographic content.
 internal fun MoviesList.toDomain(): MoviePage = MoviePage(
-    movies = results.map { it.toDomain() }.distinctBy(Movie::movieId),
+    movies = results.filterNot(MovieDto::adult).map { it.toDomain() }.distinctBy(Movie::movieId),
     page = page,
     totalPages = totalPages,
 )

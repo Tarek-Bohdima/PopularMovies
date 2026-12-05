@@ -59,14 +59,12 @@ class SettingsViewModelTest {
         vm.setGridDensity(GridDensity.COMPACT)
         vm.setWatchRegion("JP")
         vm.setWatchRegion(null)
-        vm.setIncludeAdult(true)
 
         verify(userPreferencesRepository).setThemeMode(ThemeMode.SYSTEM)
         verify(userPreferencesRepository).setDynamicColor(true)
         verify(userPreferencesRepository).setGridDensity(GridDensity.COMPACT)
         verify(userPreferencesRepository).setWatchRegion("JP")
         verify(userPreferencesRepository).setWatchRegion(null)
-        verify(userPreferencesRepository).setIncludeAdult(true)
     }
 
     @Test

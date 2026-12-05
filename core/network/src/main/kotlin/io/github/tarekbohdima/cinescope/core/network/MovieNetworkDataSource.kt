@@ -6,7 +6,8 @@ import io.github.tarekbohdima.cinescope.core.model.MovieCategory
 import io.github.tarekbohdima.cinescope.core.model.MovieDetails
 
 /**
- * Remote movie data, in domain types. With [MoviePage], the only public types of `:core:network`
+ * Remote movie data, in domain types. Adult titles are never requested, and any movie TMDb marks
+ * adult is dropped at this edge. With [MoviePage], the only public types of `:core:network`
  * besides the domain model: the Retrofit implementation, API and DTOs are internal.
  *
  * Pages count from 1, as TMDb's do.
@@ -15,14 +16,11 @@ interface MovieNetworkDataSource {
     /** One page of [category], with no repeated ids within the page. */
     suspend fun moviePage(category: MovieCategory, page: Int): MoviePage
 
-    /** One page of TMDb's title search for [query]; adult titles only when [includeAdult]. */
-    suspend fun searchPage(query: String, page: Int, includeAdult: Boolean): MoviePage
+    /** One page of TMDb's title search for [query]. Never adult titles. */
+    suspend fun searchPage(query: String, page: Int): MoviePage
 
-    /**
-     * One page of the movies in a genre, most popular first; adult titles only when
-     * [includeAdult].
-     */
-    suspend fun genrePage(genreId: Int, page: Int, includeAdult: Boolean): MoviePage
+    /** One page of the movies in a genre, most popular first. Never adult titles. */
+    suspend fun genrePage(genreId: Int, page: Int): MoviePage
 
     suspend fun genres(): List<Genre>
 
