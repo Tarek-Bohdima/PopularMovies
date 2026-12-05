@@ -98,19 +98,49 @@ class AppNavigationState internal constructor(
         }
     }
 
+    /**
+     * The current tab's name, then each tab's name followed by its stack. Keyed by name, so a
+     * build that adds, removes or reorders tabs can still read it.
+     */
     internal fun save(): List<Any> = buildList {
         add(current.name)
-        TopLevelDestination.entries.forEach { add(ArrayList(stacks.getValue(it))) }
+        TopLevelDestination.entries.forEach { tab ->
+            add(tab.name)
+            add(ArrayList(stacks.getValue(tab)))
+        }
     }
 
     companion object {
-        @Suppress("UNCHECKED_CAST")
-        internal fun restore(saved: List<Any>): AppNavigationState = AppNavigationState(
-            current = TopLevelDestination.valueOf(saved[0] as String),
-            stacks = TopLevelDestination.entries.withIndex().associate { (index, destination) ->
-                destination to (saved[index + 1] as List<Route>).toMutableStateList()
-            },
-        )
+        /**
+         * Reads [save]'s list, or the positional one builds before #64 wrote (the current tab,
+         * then one stack per tab in declaration order). Saved state can come from another build
+         * (one installed over the running app), so a tab it doesn't name, or a stack that isn't
+         * one, starts at its root, and an unknown current tab means Home.
+         */
+        internal fun restore(saved: List<Any>): AppNavigationState {
+            val stacksByName: Map<String, Any?> = if (saved.getOrNull(1) is String) {
+                saved.drop(1).chunked(2).filter { it.size == 2 }.associate { (name, stack) ->
+                    name.toString() to stack
+                }
+            } else {
+                saved.drop(1).withIndex().mapNotNull { (index, stack) ->
+                    TopLevelDestination.entries.getOrNull(index)?.let { it.name to stack }
+                }.toMap()
+            }
+            return AppNavigationState(
+                current = TopLevelDestination.entries.firstOrNull { it.name == saved.firstOrNull() }
+                    ?: TopLevelDestination.HOME,
+                stacks = TopLevelDestination.entries.associateWith { tab ->
+                    val stack = (stacksByName[tab.name] as? List<*>)?.filterIsInstance<Route>()
+                    // A stack always starts at its tab's root.
+                    if (stack?.firstOrNull() == tab.root) {
+                        stack.toMutableStateList()
+                    } else {
+                        mutableStateListOf(tab.root)
+                    }
+                },
+            )
+        }
 
         internal fun initial(): AppNavigationState = AppNavigationState(
             current = TopLevelDestination.HOME,
