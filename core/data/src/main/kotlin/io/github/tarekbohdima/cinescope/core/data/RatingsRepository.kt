@@ -16,4 +16,7 @@ interface RatingsRepository {
      * answer falls back to the lookup.
      */
     suspend fun ratings(movie: Movie, imdbId: suspend () -> String? = { null }): MovieRatings
+
+    /** Empties the ratings cache: each movie's external ratings are fetched again when shown. */
+    suspend fun clearCache()
 }

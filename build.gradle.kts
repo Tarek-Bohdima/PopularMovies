@@ -31,6 +31,8 @@ val ktlintEditorConfig = mapOf(
     "ij_kotlin_allow_trailing_comma_on_call_site" to "true",
     // Composables are PascalCase functions.
     "ktlint_function_naming_ignore_when_annotated_with" to "Composable",
+    // The grid-density setting, provided once at the root like the theme (#64). Add no others.
+    "compose_allowed_composition_locals" to "LocalGridDensity",
 )
 
 spotless {
@@ -115,6 +117,7 @@ kover {
                     "io.github.tarekbohdima.cinescope.ui.navigation",
                     "io.github.tarekbohdima.cinescope.core.network.di",
                     "io.github.tarekbohdima.cinescope.core.database.di",
+                    "io.github.tarekbohdima.cinescope.core.datastore.di",
                     "io.github.tarekbohdima.cinescope.core.data.di",
                     "io.github.tarekbohdima.cinescope.core.model",
                     "io.github.tarekbohdima.cinescope.core.testing",

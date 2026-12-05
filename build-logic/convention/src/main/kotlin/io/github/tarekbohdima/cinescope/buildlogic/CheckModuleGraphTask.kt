@@ -84,7 +84,12 @@ abstract class CheckModuleGraphTask : DefaultTask() {
 
                 path == ":core:testing" -> TESTING
 
-                path in setOf(":core:network", ":core:database", ":core:designsystem") ->
+                path in setOf(
+                    ":core:network",
+                    ":core:database",
+                    ":core:datastore",
+                    ":core:designsystem",
+                ) ->
                     INFRASTRUCTURE
 
                 path == ":core:data" -> DATA

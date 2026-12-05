@@ -1,0 +1,41 @@
+<resources>
+    <string name="settings_title">Settings</string>
+
+    <string name="section_appearance">Appearance</string>
+    <string name="theme">Theme</string>
+    <string name="theme_system">System</string>
+    <string name="theme_light">Light</string>
+    <string name="theme_dark">Dark</string>
+    <string name="dynamic_color">Dynamic color</string>
+    <string name="dynamic_color_summary">Use colors from your wallpaper</string>
+    <string name="grid_density">Movie grids</string>
+    <string name="grid_comfortable">Comfortable</string>
+    <string name="grid_compact">Compact</string>
+
+    <string name="section_content">Content</string>
+    <string name="watch_region">Where to watch</string>
+    <string name="watch_region_device">Device region (%1$s)</string>
+    <string name="watch_region_summary">Streaming and store offers for %1$s</string>
+    <string name="adult_titles">Adult titles</string>
+    <string name="adult_titles_summary">Include adult titles in search and genre results</string>
+
+    <string name="section_storage">Storage</string>
+    <string name="clear_ratings">Clear cached ratings</string>
+    <string name="clear_ratings_summary">IMDb and Metacritic scores are kept for a week. Clear them to fetch fresh ones.</string>
+    <string name="clear_ratings_confirm">Every movie\'s ratings will be fetched again the next time you open it.</string>
+    <string name="clear">Clear</string>
+    <string name="cancel">Cancel</string>
+    <string name="ratings_cleared">Cached ratings cleared</string>
+
+    <string name="section_about">About</string>
+    <string name="version">Version</string>
+    <string name="tmdb_credit">Movie data and images from TMDb</string>
+    <string name="tmdb_notice">This product uses the TMDB API but is not endorsed or certified by TMDB.</string>
+    <string name="omdb_credit">External ratings from OMDb</string>
+    <string name="omdb_notice">OMDb data is licensed under CC BY-NC 4.0.</string>
+    <string name="justwatch_credit">Streaming data from JustWatch</string>
+    <string name="justwatch_notice">Where-to-watch offers are provided by JustWatch through TMDb.</string>
+    <string name="youtube_credit">Trailers from YouTube</string>
+    <string name="youtube_notice">Trailers play in YouTube\'s own player.</string>
+    <string name="copyright">© 2020–2026 Tarek Bohdima. All rights reserved.</string>
+</resources>

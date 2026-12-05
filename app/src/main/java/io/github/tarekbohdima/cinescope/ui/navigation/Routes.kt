@@ -23,9 +23,13 @@ data object HomeRoute : Route
 @Parcelize
 data object SearchRoute : Route
 
-/** The Library tab's root: favorites. */
+/** The Library tab's root: favorites and the watchlist. */
 @Parcelize
 data object LibraryRoute : Route
+
+/** The Settings tab's root. */
+@Parcelize
+data object SettingsRoute : Route
 
 /** "See all" for one TMDb list. */
 @Parcelize
@@ -59,4 +63,5 @@ enum class TopLevelDestination(
     HOME(HomeRoute, R.drawable.ic_nav_home, R.string.nav_home),
     SEARCH(SearchRoute, R.drawable.ic_nav_search, R.string.nav_search),
     LIBRARY(LibraryRoute, R.drawable.ic_nav_library, R.string.nav_library),
+    SETTINGS(SettingsRoute, R.drawable.ic_nav_settings, R.string.nav_settings),
 }

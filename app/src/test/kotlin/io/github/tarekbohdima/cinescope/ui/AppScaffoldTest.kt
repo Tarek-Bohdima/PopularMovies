@@ -22,6 +22,7 @@ import io.github.tarekbohdima.cinescope.ui.navigation.LibraryRoute
 import io.github.tarekbohdima.cinescope.ui.navigation.MovieDetailRoute
 import io.github.tarekbohdima.cinescope.ui.navigation.Route
 import io.github.tarekbohdima.cinescope.ui.navigation.SearchRoute
+import io.github.tarekbohdima.cinescope.ui.navigation.SettingsRoute
 import io.github.tarekbohdima.cinescope.ui.navigation.TopLevelDestination
 import org.junit.Rule
 import org.junit.Test
@@ -101,6 +102,20 @@ class AppScaffoldTest {
         act { select(TopLevelDestination.HOME) }
         shown("grid POPULAR")
         shown("movie 1")
+    }
+
+    @Test
+    @Config(qualifiers = "w1280dp-h800dp")
+    fun tablet_settingsFillsTheWindow() {
+        setApp()
+        act {
+            navigate(CategoryRoute(MovieCategory.POPULAR))
+            openMovieFromList(sampleMovie(1))
+            select(TopLevelDestination.SETTINGS)
+        }
+        shown("settings")
+        absent("movie 1")
+        absent(placeholder)
     }
 
     @Test
@@ -229,6 +244,7 @@ class AppScaffoldTest {
         is CategoryRoute -> "grid ${category.name}"
         SearchRoute -> "search"
         LibraryRoute -> "library"
+        SettingsRoute -> "settings"
         is MovieDetailRoute -> "movie ${movie.movieId}"
     }
 }

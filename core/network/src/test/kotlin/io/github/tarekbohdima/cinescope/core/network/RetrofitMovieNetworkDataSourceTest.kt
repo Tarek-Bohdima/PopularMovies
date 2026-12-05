@@ -82,16 +82,33 @@ class RetrofitMovieNetworkDataSourceTest {
     fun searchPage_searchesWithoutAdultTitles() = runTest {
         whenever(api.searchMovies("dune", 1, includeAdult = false))
             .thenReturn(MoviesList(listOf(sampleDto(4)), totalPages = 3))
-        val page = dataSource.searchPage("dune", 1)
+        val page = dataSource.searchPage("dune", 1, includeAdult = false)
         assertEquals(listOf(4), page.movies.map { it.movieId })
         assertEquals(3, page.totalPages)
+    }
+
+    @Test
+    fun searchPage_passesTheAdultSetting() = runTest {
+        whenever(api.searchMovies("dune", 1, includeAdult = true))
+            .thenReturn(MoviesList(listOf(sampleDto(5))))
+        assertEquals(
+            listOf(5),
+            dataSource.searchPage("dune", 1, includeAdult = true).movies.map {
+                it.movieId
+            },
+        )
     }
 
     @Test
     fun genrePage_discoversByPopularity() = runTest {
         whenever(api.discoverMovies(28, 2, "popularity.desc", includeAdult = false))
             .thenReturn(MoviesList(listOf(sampleDto(6)), page = 2))
-        assertEquals(listOf(6), dataSource.genrePage(28, 2).movies.map { it.movieId })
+        assertEquals(
+            listOf(6),
+            dataSource.genrePage(28, 2, includeAdult = false).movies.map {
+                it.movieId
+            },
+        )
     }
 
     @Test

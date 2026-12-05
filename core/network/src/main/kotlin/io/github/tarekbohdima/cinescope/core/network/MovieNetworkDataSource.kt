@@ -15,11 +15,14 @@ interface MovieNetworkDataSource {
     /** One page of [category], with no repeated ids within the page. */
     suspend fun moviePage(category: MovieCategory, page: Int): MoviePage
 
-    /** One page of TMDb's title search for [query] (adult titles excluded). */
-    suspend fun searchPage(query: String, page: Int): MoviePage
+    /** One page of TMDb's title search for [query]; adult titles only when [includeAdult]. */
+    suspend fun searchPage(query: String, page: Int, includeAdult: Boolean): MoviePage
 
-    /** One page of the movies in a genre, most popular first. */
-    suspend fun genrePage(genreId: Int, page: Int): MoviePage
+    /**
+     * One page of the movies in a genre, most popular first; adult titles only when
+     * [includeAdult].
+     */
+    suspend fun genrePage(genreId: Int, page: Int, includeAdult: Boolean): MoviePage
 
     suspend fun genres(): List<Genre>
 

@@ -164,4 +164,62 @@ class AppNavigationStateTest {
     /** The stack with instance ids zeroed, to compare against hand-built routes. */
     private fun List<Route>.withoutInstances(): List<Route> =
         map { (it as? MovieDetailRoute)?.copy(instance = 0) ?: it }
+
+    @Test
+    fun restore_readsStateSavedBeforeTheSettingsTab() {
+        // Builds before #64 saved the current tab, then Home, Search and Library by position.
+        val saved = listOf(
+            TopLevelDestination.LIBRARY.name,
+            arrayListOf<Route>(HomeRoute, CategoryRoute(MovieCategory.POPULAR)),
+            arrayListOf<Route>(SearchRoute),
+            arrayListOf<Route>(
+                LibraryRoute,
+                MovieDetailRoute(sampleMovie(4), TopLevelDestination.LIBRARY, 7),
+            ),
+        )
+
+        val restored = AppNavigationState.restore(saved)
+
+        assertEquals(TopLevelDestination.LIBRARY, restored.current)
+        assertEquals(
+            listOf(HomeRoute, CategoryRoute(MovieCategory.POPULAR)),
+            restored.stack(TopLevelDestination.HOME),
+        )
+        assertEquals(2, restored.stack(TopLevelDestination.LIBRARY).size)
+        assertEquals(listOf(SettingsRoute), restored.stack(TopLevelDestination.SETTINGS).toList())
+    }
+
+    @Test
+    fun restore_startsTabsItCantReadAtTheirRoot() {
+        val saved = listOf(
+            "SOME_REMOVED_TAB",
+            TopLevelDestination.SEARCH.name,
+            "not a stack",
+            TopLevelDestination.LIBRARY.name,
+            arrayListOf<Route>(HomeRoute),
+            "SOME_REMOVED_TAB",
+            arrayListOf<Route>(HomeRoute),
+        )
+
+        val restored = AppNavigationState.restore(saved)
+
+        assertEquals(TopLevelDestination.HOME, restored.current)
+        TopLevelDestination.entries.forEach { tab ->
+            assertEquals(listOf(tab.root), restored.stack(tab).toList())
+        }
+    }
+
+    @Test
+    fun saveAndRestore_keepEveryTabsStackByName() {
+        state.select(TopLevelDestination.SETTINGS)
+        state.select(TopLevelDestination.SEARCH)
+        state.openMovieFromList(sampleMovie(3))
+
+        val restored = AppNavigationState.restore(state.save())
+
+        TopLevelDestination.entries.forEach { tab ->
+            assertEquals(state.stack(tab).toList(), restored.stack(tab).toList())
+        }
+        assertEquals(TopLevelDestination.SEARCH, restored.current)
+    }
 }
