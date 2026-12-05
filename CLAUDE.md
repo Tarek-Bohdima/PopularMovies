@@ -102,7 +102,7 @@ When an issue's work is done, **before opening the PR**, re-read `CLAUDE.md` and
 
 - Tags are **semver `vMAJOR.MINOR.PATCH`** matching the Android `versionName`. Bump `versionCode` monotonically.
 - **Releasing (#75):** bump `versionCode` (+1 for every build uploaded to Play) and `versionName` in `app/build.gradle.kts` in a PR; after it merges, tag `master` with `v<versionName>` and push the tag. `.github/workflows/release.yml` then checks the tag matches `versionName`, builds the signed bundle (`:app:bundleRelease`, after `checkBaselineProfile`), fails if it isn't signed with the upload key, creates the GitHub Release (auto-generated notes, the `.aab` and R8 `mapping.txt` attached) and uploads to Play's **internal** track when `PLAY_SERVICE_ACCOUNT_JSON` is set. A new Play app accepts its **first** bundle only by hand: download it from the GitHub Release and upload it in Play Console. Play App Signing keeps the app-signing key; ours is only the upload key (a lost upload key can be reset through Play support).
-- **Privacy policy:** `docs/privacy-policy.md` is the text for the Play listing (no data collected; requests go to TMDb, OMDb and YouTube; everything else stays on the device). Keep it true when a feature changes what leaves the device, and keep a public copy at the URL the listing names — the repo is going private.
+- **Privacy policy:** `docs/privacy-policy.md` is the text for the Play listing (no data collected; requests go to TMDb, OMDb and YouTube; everything else stays on the device). Keep it true when a feature changes what leaves the device, and update the public copy with it: **https://tarek-bohdima.github.io/cinescope/privacy-policy**, served by GitHub Pages from the public `Tarek-Bohdima/Tarek-Bohdima.github.io` repo (`cinescope/privacy-policy.md`, the same text under a Jekyll front-matter title), because this repo is going private. That URL is the one in Play Console.
 
 ---
 
@@ -228,7 +228,7 @@ MVVM + UDF, layered Gradle modules, DI via **Hilt**, UI in **Compose** with **Na
 
 ### Still to do
 
-- **Play store listing** (screenshots, descriptions, data safety form, content rating) — done by hand in Play Console; the privacy policy draft needs a public URL.
+- **Play store listing** (screenshots, descriptions, data safety form, content rating) — done by hand in Play Console; the privacy policy is public (see §4).
 - **Detekt 2.0** once stable: 1.23.8 runs fine without type resolution but uses Gradle APIs deprecated for removal in Gradle 10 (`ReportingExtension.file`, `Configuration.setVisible`); move to `dev.detekt` 2.x before upgrading to Gradle 10.
 - **Kotlin 2.5** once Hilt ships a `kotlin-metadata-jvm` that reads 2.5 metadata.
 

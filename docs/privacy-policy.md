@@ -24,7 +24,7 @@ When you share a movie, the app hands a link to Android's share sheet, and the a
 
 ## Children
 
-CineScope is not directed at children under 13.
+CineScope is intended for adults (18 and over) and is not directed at children.
 
 ## Changes
 
