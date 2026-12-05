@@ -10,7 +10,6 @@ import io.github.tarekbohdima.cinescope.core.model.MovieCategory
 import io.github.tarekbohdima.cinescope.core.model.Review
 import io.github.tarekbohdima.cinescope.core.model.Trailer
 import io.github.tarekbohdima.cinescope.core.network.MovieNetworkDataSource
-import io.github.tarekbohdima.cinescope.core.network.MoviePage
 import javax.inject.Inject
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
@@ -29,20 +28,18 @@ internal class DefaultMovieRepository @Inject constructor(
         network.moviePage(category, MoviePagingSource.FIRST_PAGE).movies
 
     override fun pagedMovies(category: MovieCategory): Flow<PagingData<Movie>> =
-        pager { page -> network.moviePage(category, page) }
+        pager { MoviePagingSource { page -> network.moviePage(category, page) } }
 
-    override fun search(query: String, genreId: Int?): Flow<PagingData<Movie>> = pager { page ->
-        if (genreId ==
-            null
-        ) {
-            network.searchPage(query, page)
-        } else {
-            searchInGenre(query, genreId, page)
-        }
+    override fun search(query: String, genreId: Int?): Flow<PagingData<Movie>> = if (genreId ==
+        null
+    ) {
+        pager { MoviePagingSource { page -> network.searchPage(query, page) } }
+    } else {
+        pager { GenreFilteredSearch(network, query, genreId).pagingSource() }
     }
 
     override fun moviesInGenre(genreId: Int): Flow<PagingData<Movie>> =
-        pager { page -> network.genrePage(genreId, page) }
+        pager { MoviePagingSource { page -> network.genrePage(genreId, page) } }
 
     // A race only fetches twice; the list is the same either way.
     override suspend fun genres(): List<Genre> =
@@ -52,40 +49,15 @@ internal class DefaultMovieRepository @Inject constructor(
 
     override suspend fun trailers(movieId: Int): List<Trailer> = network.trailers(movieId)
 
-    /**
-     * TMDb's search can't filter by genre, so each page is filtered here. A page with no match is
-     * skipped (up to [MAX_SKIPPED_PAGES] in a row): an empty page would end the grid, since
-     * Paging loads the next page only as the user scrolls towards it.
-     */
-    private suspend fun searchInGenre(query: String, genreId: Int, firstPage: Int): MoviePage {
-        var result = network.searchPage(query, firstPage)
-        repeat(MAX_SKIPPED_PAGES) {
-            if (result.movies.any { genreId in it.genreIds } || result.page >= result.totalPages) {
-                return result.inGenre(genreId)
-            }
-            result = network.searchPage(query, result.page + 1)
-        }
-        return result.inGenre(genreId)
-    }
-
-    private fun MoviePage.inGenre(genreId: Int) = copy(
-        movies = movies.filter {
-            genreId in
-                it.genreIds
-        },
-    )
-
-    private fun pager(fetch: suspend (page: Int) -> MoviePage): Flow<PagingData<Movie>> =
-        Pager(PagingConfig(pageSize = TMDB_PAGE_SIZE, enablePlaceholders = false)) {
-            MoviePagingSource(fetch)
-        }.flow.map { it.distinctMovies() }
+    /** [newSource] is called again on every refresh (a fresh source, and a fresh scan budget). */
+    private fun pager(newSource: () -> MoviePagingSource): Flow<PagingData<Movie>> =
+        Pager(PagingConfig(pageSize = TMDB_PAGE_SIZE, enablePlaceholders = false), null, newSource)
+            .flow
+            .map { it.distinctMovies() }
 
     private companion object {
         /** TMDb's fixed page size. */
         const val TMDB_PAGE_SIZE = 20
-
-        /** Bounds the requests one filtered search page can make. */
-        const val MAX_SKIPPED_PAGES = 5
     }
 }
 

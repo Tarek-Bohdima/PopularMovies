@@ -13,6 +13,8 @@ import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Test
 import org.mockito.kotlin.any
+import org.mockito.kotlin.atLeast
+import org.mockito.kotlin.eq
 import org.mockito.kotlin.mock
 import org.mockito.kotlin.times
 import org.mockito.kotlin.verify
@@ -75,6 +77,53 @@ class DefaultMovieRepositoryTest {
         val movies = repository.search("x", genreId = 28).asSnapshot { appendScrollWhile { true } }
 
         assertEquals(listOf(1, 4), movies.map { it.movieId })
+    }
+
+    /** A fake TMDb search of 500 full pages where every [every]th page has one Action movie. */
+    private suspend fun searchWithAMatchEvery(every: Int) {
+        whenever(network.searchPage(eq("the"), any())).thenAnswer { call ->
+            val page = call.getArgument<Int>(1)
+            val movies = (0 until 20).map { i ->
+                val genre = if (i == 0 && page % every == 0) 28 else 35
+                sampleMovie(page * 100 + i).copy(genreIds = listOf(genre))
+            }
+            MoviePage(movies, page, totalPages = 500)
+        }
+    }
+
+    @Test
+    fun searchInAGenre_withNoMatch_stopsAtTheScanBudget() = runTest {
+        searchWithAMatchEvery(Int.MAX_VALUE)
+
+        val movies = repository.search("the", genreId = 28).asSnapshot {
+            appendScrollWhile { true }
+        }
+
+        assertEquals(emptyList<Int>(), movies.map { it.movieId })
+        verify(network, times(GenreFilteredSearch.MAX_SCANNED_PAGES)).searchPage(eq("the"), any())
+    }
+
+    @Test
+    fun searchInAGenre_withSparseMatches_staysWithinTheScanBudget() = runTest {
+        searchWithAMatchEvery(3)
+
+        val movies = repository.search("the", genreId = 28).asSnapshot {
+            appendScrollWhile { true }
+        }
+
+        // Pages 3, 6 and 9 of the 10 scanned.
+        assertEquals(listOf(300, 600, 900), movies.map { it.movieId })
+        verify(network, times(GenreFilteredSearch.MAX_SCANNED_PAGES)).searchPage(eq("the"), any())
+    }
+
+    @Test
+    fun searchWithoutAGenre_hasNoScanBudget() = runTest {
+        searchWithAMatchEvery(Int.MAX_VALUE)
+
+        repository.search("the", genreId = null).asSnapshot { scrollTo(index = 300) }
+
+        verify(network, atLeast(GenreFilteredSearch.MAX_SCANNED_PAGES + 1))
+            .searchPage(eq("the"), any())
     }
 
     @Test

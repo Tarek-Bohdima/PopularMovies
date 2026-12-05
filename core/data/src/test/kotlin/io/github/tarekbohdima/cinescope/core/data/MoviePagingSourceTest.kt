@@ -57,6 +57,25 @@ class MoviePagingSourceTest {
     }
 
     @Test
+    fun refreshFromStart_refreshesFromTheFirstPage() = runTest {
+        val skipping = MoviePagingSource(refreshFromStart = true) { page ->
+            MoviePage(listOf(sampleMovie(page)), page, totalPages = 5)
+        }
+        val pager = TestPager(config, skipping)
+        pager.refresh(initialKey = 3)
+        assertNull(skipping.getRefreshKey(pager.getPagingState(anchorPosition = 0)))
+    }
+
+    @Test
+    fun aPageThatSkippedAhead_continuesAfterThePageItHolds() = runTest {
+        val skipping =
+            MoviePagingSource { MoviePage(listOf(sampleMovie(4)), page = 4, totalPages = 9) }
+        val result = TestPager(config, skipping).refresh() as LoadResult.Page
+        assertNull(result.prevKey)
+        assertEquals(5, result.nextKey)
+    }
+
+    @Test
     fun refreshKey_isThePageAroundTheAnchor() = runTest {
         val pager = TestPager(config, source(totalPages = 5))
         pager.refresh(initialKey = 3)
