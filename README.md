@@ -110,6 +110,7 @@ Then:
 ```bash
 ./gradlew installDebug          # build + push to a connected device/emulator
 ./gradlew :app:assembleRelease  # R8-optimized release APK
+./gradlew :app:bundleRelease    # App Bundle for Play (signed with the upload key when it's configured)
 ./gradlew test                  # JVM unit tests
 ./gradlew koverHtmlReportAggregated  # merged coverage HTML at build/reports/kover/htmlAggregated/
 ./gradlew koverVerifyAggregated      # fail if merged line coverage < 60%
@@ -119,6 +120,8 @@ Then:
 ```
 
 For the full list of supported tasks, see [CLAUDE.md §5](./CLAUDE.md#5-common-commands).
+
+Releases ship to Google Play's internal testing track: tagging `v<versionName>` builds the signed bundle in CI (see [CLAUDE.md §4](./CLAUDE.md#4-workflow-rules)).
 
 ## Project history
 
