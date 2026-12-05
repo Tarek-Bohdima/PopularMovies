@@ -10,6 +10,7 @@ import android.view.MenuItem
 import android.view.View
 import androidx.activity.viewModels
 import androidx.appcompat.app.AppCompatActivity
+import androidx.core.content.IntentCompat
 import androidx.databinding.DataBindingUtil
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
@@ -21,6 +22,8 @@ import com.example.android.popularmovies2.data.model.Review
 import com.example.android.popularmovies2.data.model.Trailer
 import com.example.android.popularmovies2.databinding.ActivityDetailBinding
 import com.example.android.popularmovies2.ui.list.MainActivity.Companion.MOVIE_OBJECT
+import com.example.android.popularmovies2.ui.applySystemBarInsetsAsPadding
+import com.example.android.popularmovies2.ui.enableEdgeToEdgeWithDarkStatusBar
 import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.launch
 import timber.log.Timber
@@ -39,13 +42,14 @@ class DetailActivity : AppCompatActivity() {
     private var iconFull = 0
 
     override fun onCreate(savedInstanceState: Bundle?) {
+        enableEdgeToEdgeWithDarkStatusBar()
         super.onCreate(savedInstanceState)
         activityDetailBinding = DataBindingUtil.setContentView(this, R.layout.activity_detail)
         activityDetailBinding.lifecycleOwner = this
+        activityDetailBinding.root.applySystemBarInsetsAsPadding()
         supportActionBar?.setDisplayHomeAsUpEnabled(true)
 
-        @Suppress("DEPRECATION")
-        detailMovie = checkNotNull(intent?.getParcelableExtra<Movie>(MOVIE_OBJECT)) {
+        detailMovie = checkNotNull(IntentCompat.getParcelableExtra(intent, MOVIE_OBJECT, Movie::class.java)) {
             "DetailActivity launched without a $MOVIE_OBJECT extra"
         }
 
@@ -61,8 +65,9 @@ class DetailActivity : AppCompatActivity() {
 
     override fun onOptionsItemSelected(item: MenuItem): Boolean {
         if (item.itemId == android.R.id.home) {
-            @Suppress("DEPRECATION")
-            super.onBackPressed()
+            // Predictive back (default at targetSdk 36): route through the dispatcher instead
+            // of the deprecated onBackPressed().
+            onBackPressedDispatcher.onBackPressed()
             return true
         }
         return super.onOptionsItemSelected(item)

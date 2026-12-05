@@ -7,6 +7,7 @@ kover = "0.9.1"
 # AndroidX
 activity = "1.9.3"
 appcompat = "1.2.0"
+core = "1.13.0"
 constraintlayout = "2.0.4"
 recyclerview = "1.1.0"
 swiperefreshlayout = "1.1.0"
@@ -45,6 +46,7 @@ mockito-kotlin = "5.4.0"
 [libraries]
 # AndroidX
 androidx-activity-ktx = { module = "androidx.activity:activity-ktx", version.ref = "activity" }
+androidx-core-ktx = { module = "androidx.core:core-ktx", version.ref = "core" }
 androidx-appcompat = { module = "androidx.appcompat:appcompat", version.ref = "appcompat" }
 androidx-constraintlayout = { module = "androidx.constraintlayout:constraintlayout", version.ref = "constraintlayout" }
 androidx-recyclerview = { module = "androidx.recyclerview:recyclerview", version.ref = "recyclerview" }

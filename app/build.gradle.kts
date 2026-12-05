@@ -16,12 +16,12 @@ val myTMDBApiKey: String by project
 
 android {
     namespace = "com.example.android.popularmovies2"
-    compileSdk = 34
+    compileSdk = 36
 
     defaultConfig {
         applicationId = "com.example.android.popularmovies2"
         minSdk = 26
-        targetSdk = 33
+        targetSdk = 36
         versionCode = 1
         versionName = "1.0"
 
@@ -67,6 +67,7 @@ android {
 
 dependencies {
     implementation(libs.androidx.activity.ktx)
+    implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.appcompat)
     implementation(libs.androidx.constraintlayout)
     implementation(libs.androidx.recyclerview)
@@ -167,6 +168,7 @@ kover {
                     "com.example.android.popularmovies2.data.local.AppDatabase",
                     "com.example.android.popularmovies2.data.local.AppDatabase\$*",
                     "com.example.android.popularmovies2.ui.BindingAdapters*",
+                    "com.example.android.popularmovies2.ui.EdgeToEdgeKt",
                     "com.example.android.popularmovies2.ui.list.MainActivity",
                     "com.example.android.popularmovies2.ui.list.MainActivity\$*",
                     "com.example.android.popularmovies2.ui.list.MovieAdapter",

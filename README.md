@@ -23,7 +23,7 @@ Every cross-layer dependency is an interface; the concrete is bound in a Hilt mo
 
 | Concern | Choice |
 |---|---|
-| Language / SDK | Kotlin 2.2 · `minSdk` 26 · `compileSdk` 34 |
+| Language / SDK | Kotlin 2.2 · `minSdk` 26 · `compileSdk` / `targetSdk` 36 |
 | Build | Gradle 9.4 (Kotlin DSL) · version catalog (`gradle/libs.versions.toml`) · AGP 9.2 |
 | DI | **Hilt** 2.56 |
 | Async | **Coroutines + Flow / StateFlow** — no RxJava, no LiveData |
