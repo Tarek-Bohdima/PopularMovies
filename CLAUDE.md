@@ -25,9 +25,9 @@ Android app — Udacity Android Developer Nanodegree "Popular Movies" Stage 2 su
 | DI | **Hilt** | Done — #21. |
 | Annotation processing | **KSP** | Done — #35 (Hilt + Room on KSP). DataBinding's processor has no KSP version, so it runs on AGP's `com.android.legacy-kapt` until Compose deletes DataBinding. |
 | Build | **Gradle Kotlin DSL** + **`gradle/libs.versions.toml`** version catalog + convention plugins in `build-logic/` | Partial — Gradle Kotlin DSL ✓, version catalog ✓; convention plugins / `build-logic/` still pending. |
-| Coverage | **Kover** | Partial — ≥60% line gate via `koverVerify`, enforced locally only; not yet a CI step (see §8). |
-| Format | **Spotless** (with ktlint) | Pending. |
-| Static analysis | **Detekt** | Pending. |
+| Coverage | **Kover** | Done — ≥60% line gate (`koverVerify`), enforced in CI since #44. |
+| Format | **Spotless** (with ktlint) | Done — #44. ktlint 1.8 `android_studio` style + Compose ktlint rules, configured in the root `build.gradle.kts` (Spotless doesn't read `.editorconfig` for ktlint, so the settings are passed via `editorConfigOverride` and mirrored in `.editorconfig` for the IDE). Trailing commas are kept. Run `spotlessApply` before committing. |
+| Static analysis | **Detekt** | Done — #44. Detekt 1.23.8 on top of the default config + `config/detekt/detekt.yml`; pre-existing findings (all in the XML-era UI classes) live in `config/detekt/baseline.xml`. **Never add new code to the baseline** — fix the finding or justify a `@Suppress`. Regenerate the baseline (`./gradlew detektBaseline`) only when the Compose migration deletes those classes, so it shrinks. |
 | Image loading | **Coil** (Compose-native, behind `ImageLoader` interface) | Done — #23. |
 | Navigation | **Navigation-Compose** (or Navigation 3 when stable — see android/skills `navigation-3`) | Pending — comes with the Compose migration. |
 | Local persistence (structured) | **Room 3** (`androidx.room3`) — exposes Flows, not LiveData | Done — #20 (Flow), #39 (Room 3). |
@@ -101,12 +101,7 @@ When an issue's work is done, **before opening the PR**, re-read `CLAUDE.md` and
 ./gradlew koverHtmlReport              # coverage HTML at app/build/reports/kover/html/
 ./gradlew koverVerify                  # fail build if coverage < threshold (60% line)
 ./gradlew clean
-```
-
-Once Detekt/Spotless are wired:
-
-```bash
-./gradlew detekt                       # static analysis
+./gradlew detekt                       # static analysis (baseline: config/detekt/baseline.xml)
 ./gradlew spotlessCheck                # format check
 ./gradlew spotlessApply                # auto-fix formatting
 ```
@@ -189,7 +184,7 @@ MVVM + single-Repository, DI via **Hilt**. The data, DI, imaging, and JSON layer
 
 - **UI → Compose + Navigation-Compose.** Two Activities (`MainActivity` RecyclerView grid + `DetailActivity`), `R.layout.*` XML, DataBinding `@BindingAdapter`s, ViewBinding flag. Sort mode (`"Popular"`/`"Top Rated"`/`"Favorites"`) is a `String` saved via `onSaveInstanceState` — that becomes `SavedStateHandle` / nav arg in the Compose VM. Both activities collapse into one `ComponentActivity` hosting a `NavHost`. Drop DataBinding + ViewBinding from `buildFeatures`. Use `coil3.compose.AsyncImage` to retire the `@BindingAdapter` indirection.
 - **UiState consolidation** per screen — fold the per-collection `StateFlow<List<Movie>>`s in `MainViewModel` and the `reviews` / `trailers` / `favoriteMovie` triple in `DetailViewModel` into a single immutable `UiState` data class per screen.
-- **Spotless + Detekt** in the CI pipeline.
+- **Detekt 2.0** once stable: 1.23.8 runs fine without type resolution but uses Gradle APIs deprecated for removal in Gradle 10 (`ReportingExtension.file`, `Configuration.setVisible`); move to `dev.detekt` 2.x before upgrading to Gradle 10.
 - **`build-logic/` convention plugins** to retire the repeated config across modules (currently a single-module app, but laying the foundation now keeps the eventual multi-module split mechanical).
 - **Kotlin 2.5** once Hilt ships a `kotlin-metadata-jvm` that reads 2.5 metadata.
 
@@ -202,10 +197,12 @@ GitHub Actions at `.github/workflows/ci.yml` (added as part of the modernization
 1. JDK 21 (Amazon Corretto) — must match the vendor + version in `gradle/gradle-daemon-jvm.properties`, otherwise Gradle auto-provisions a second JDK on every run
 2. `gradle/actions/setup-gradle` (cache) + Gradle wrapper validation
 3. Fail fast if the `TMDB_API_KEY` secret is missing, then export it as a Gradle property
-4. Separate steps: `./gradlew lint`, `./gradlew testDebugUnitTest`, `./gradlew assembleDebug`
-5. Uploads `app/build/reports/` + lint HTML as artifacts on failure
+4. Separate steps, in order: `spotlessCheck`, `detekt`, `lint`, `testDebugUnitTest`, `koverVerify`, `assembleDebug`
+5. Uploads `app/build/reports/`, `build/reports/detekt/` + lint HTML as artifacts on failure
 
-**Not yet in CI:** `koverVerify` (the 60% gate runs locally only), `spotlessCheck` and `detekt` (not wired). `ci.yml` keeps a commented-out step for them; enable it as each lands and update this list.
+Run the same tasks locally before pushing: `./gradlew spotlessCheck detekt lint testDebugUnitTest koverVerify assembleDebug`.
+
+**README badges** are static shields.io badges for versions (Kotlin, min/target SDK, AGP) plus the live CI badge. When a version they show changes, update the badge in the same PR (part of the "docs after every unit of work" rule).
 
 The TMDb key is injected as the `TMDB_API_KEY` GitHub secret and re-exported as `ORG_GRADLE_PROJECT_myTMDBApiKey` (with the surrounding quotes a String `BuildConfigField` requires) in the workflow `env`. Do not log the key. Do not echo `gradle.properties` in CI logs.
 

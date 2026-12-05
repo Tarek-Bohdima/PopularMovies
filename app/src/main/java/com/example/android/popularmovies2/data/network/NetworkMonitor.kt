@@ -79,8 +79,7 @@ class ConnectivityManagerNetworkMonitor(
         .conflate()
         .distinctUntilChanged()
 
-    private fun validatedInternet(caps: NetworkCapabilities?): Boolean =
-        caps != null &&
-            caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET) &&
-            caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED)
+    private fun validatedInternet(caps: NetworkCapabilities?): Boolean = caps != null &&
+        caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET) &&
+        caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED)
 }

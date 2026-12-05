@@ -47,17 +47,23 @@ jobs:
           fi
           echo "ORG_GRADLE_PROJECT_myTMDBApiKey=\"${TMDB_API_KEY}\"" >> "$GITHUB_ENV"
 
+      - name: Format (Spotless / ktlint)
+        run: ./gradlew spotlessCheck --stacktrace
+
+      - name: Static analysis (Detekt)
+        run: ./gradlew detekt --stacktrace
+
       - name: Lint
         run: ./gradlew lint --stacktrace
 
       - name: Unit tests
         run: ./gradlew testDebugUnitTest --stacktrace
 
+      - name: Coverage gate (Kover, >= 60% line)
+        run: ./gradlew koverVerify --stacktrace
+
       - name: Assemble debug
         run: ./gradlew assembleDebug --stacktrace
-
-      # Enable once Spotless / Detekt / Kover are wired:
-      # - run: ./gradlew spotlessCheck detekt koverVerify --stacktrace
 
       - name: Upload reports on failure
         if: failure()
@@ -66,6 +72,7 @@ jobs:
           name: reports-${{ github.run_id }}
           path: |
             app/build/reports/
+            build/reports/detekt/
             app/build/outputs/lint-results-*.html
           retention-days: 7
           if-no-files-found: ignore

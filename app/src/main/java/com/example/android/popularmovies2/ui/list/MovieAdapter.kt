@@ -43,9 +43,8 @@ class MovieAdapter(
         fun onMovieItemClicked(movie: Movie)
     }
 
-    inner class MovieViewHolder(
-        private val itemBinding: MovieListItemBinding,
-    ) : RecyclerView.ViewHolder(itemBinding.root) {
+    inner class MovieViewHolder(private val itemBinding: MovieListItemBinding) :
+        RecyclerView.ViewHolder(itemBinding.root) {
 
         fun bind(currentMovie: Movie, movieItemClickListener: MovieItemClickListener) {
             itemBinding.movie = currentMovie

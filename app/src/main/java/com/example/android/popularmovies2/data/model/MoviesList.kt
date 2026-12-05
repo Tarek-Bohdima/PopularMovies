@@ -9,6 +9,4 @@ import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 
 @Serializable
-data class MoviesList(
-    @SerialName("results") val results: List<MovieDto> = emptyList(),
-)
+data class MoviesList(@SerialName("results") val results: List<MovieDto> = emptyList())

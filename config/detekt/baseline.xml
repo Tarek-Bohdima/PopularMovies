@@ -1,0 +1,12 @@
+<?xml version="1.0" ?>
+<SmellBaseline>
+  <ManuallySuppressedIssues/>
+  <CurrentIssues>
+    <ID>MagicNumber:MainActivity.kt$MainActivity$4</ID>
+    <ID>MaxLineLength:MainActivity.kt$MainActivity$"MainActivity: checkStateAfterOrientationChange() called with: menuItemSelected = [$menuItemSelected, MENU_ITEM_SELECTED= $MENU_ITEM_SELECTED]"</ID>
+    <ID>MaxLineLength:MainActivity.kt$MainActivity$"MainActivity: onCreate() called with: menuItemSelected = [$menuItemSelected]"</ID>
+    <ID>MaxLineLength:MainActivity.kt$MainActivity$"MainActivity: setScreenTitleByMenuSelected() called with: menuItemSelected = [${menuItemSelected}FAVOURITES = $FAVORITES]"</ID>
+    <ID>SwallowedException:TrailersAdapter.kt$TrailersAdapter$ex: ActivityNotFoundException</ID>
+    <ID>TooManyFunctions:MainActivity.kt$MainActivity : AppCompatActivityMovieItemClickListener</ID>
+  </CurrentIssues>
+</SmellBaseline>

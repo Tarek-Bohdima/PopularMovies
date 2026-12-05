@@ -13,7 +13,9 @@ import dagger.hilt.android.HiltAndroidApp
 import timber.log.Timber
 
 @HiltAndroidApp
-class MoviesApp : Application(), ImageLoaderHost {
+class MoviesApp :
+    Application(),
+    ImageLoaderHost {
     override val imageLoader: ImageLoader by lazy { CoilImageLoader() }
 
     override fun onCreate() {

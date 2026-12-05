@@ -21,9 +21,9 @@ import com.example.android.popularmovies2.data.model.Movie
 import com.example.android.popularmovies2.data.model.Review
 import com.example.android.popularmovies2.data.model.Trailer
 import com.example.android.popularmovies2.databinding.ActivityDetailBinding
-import com.example.android.popularmovies2.ui.list.MainActivity.Companion.MOVIE_OBJECT
 import com.example.android.popularmovies2.ui.applySystemBarInsetsAsPadding
 import com.example.android.popularmovies2.ui.enableEdgeToEdgeWithDarkStatusBar
+import com.example.android.popularmovies2.ui.list.MainActivity.Companion.MOVIE_OBJECT
 import com.example.android.popularmovies2.ui.offsetContentBelowActionBar
 import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.launch
@@ -51,9 +51,10 @@ class DetailActivity : AppCompatActivity() {
         activityDetailBinding.root.applySystemBarInsetsAsPadding()
         supportActionBar?.setDisplayHomeAsUpEnabled(true)
 
-        detailMovie = checkNotNull(IntentCompat.getParcelableExtra(intent, MOVIE_OBJECT, Movie::class.java)) {
-            "DetailActivity launched without a $MOVIE_OBJECT extra"
-        }
+        detailMovie =
+            checkNotNull(IntentCompat.getParcelableExtra(intent, MOVIE_OBJECT, Movie::class.java)) {
+                "DetailActivity launched without a $MOVIE_OBJECT extra"
+            }
 
         activityDetailBinding.movie = detailMovie
         iconEmpty = R.drawable.ic_favorite_empty

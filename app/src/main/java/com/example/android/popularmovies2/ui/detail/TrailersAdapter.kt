@@ -15,9 +15,8 @@ import androidx.recyclerview.widget.RecyclerView
 import com.example.android.popularmovies2.data.model.Trailer
 import com.example.android.popularmovies2.databinding.TrailerItemBinding
 
-class TrailersAdapter(
-    private var trailers: List<Trailer>?,
-) : RecyclerView.Adapter<TrailersAdapter.TrailerViewHolder>() {
+class TrailersAdapter(private var trailers: List<Trailer>?) :
+    RecyclerView.Adapter<TrailersAdapter.TrailerViewHolder>() {
     private var context: Context? = null
 
     override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): TrailerViewHolder {
@@ -53,9 +52,8 @@ class TrailersAdapter(
         }
     }
 
-    inner class TrailerViewHolder(
-        private val itemBinding: TrailerItemBinding,
-    ) : RecyclerView.ViewHolder(itemBinding.root) {
+    inner class TrailerViewHolder(private val itemBinding: TrailerItemBinding) :
+        RecyclerView.ViewHolder(itemBinding.root) {
         fun bind(trailer: Trailer) {
             val key = trailer.key
             itemBinding.trailerTitle.text = trailer.name

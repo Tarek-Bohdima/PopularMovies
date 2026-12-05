@@ -12,9 +12,8 @@ import androidx.recyclerview.widget.RecyclerView
 import com.example.android.popularmovies2.data.model.Review
 import com.example.android.popularmovies2.databinding.ReviewItemBinding
 
-class ReviewsAdapter(
-    private var reviews: List<Review>?,
-) : RecyclerView.Adapter<ReviewsAdapter.ReviewViewHolder>() {
+class ReviewsAdapter(private var reviews: List<Review>?) :
+    RecyclerView.Adapter<ReviewsAdapter.ReviewViewHolder>() {
     private val collapsedStatus = SparseBooleanArray()
 
     override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): ReviewViewHolder {
@@ -37,9 +36,8 @@ class ReviewsAdapter(
         notifyDataSetChanged()
     }
 
-    inner class ReviewViewHolder(
-        private val itemBinding: ReviewItemBinding,
-    ) : RecyclerView.ViewHolder(itemBinding.root) {
+    inner class ReviewViewHolder(private val itemBinding: ReviewItemBinding) :
+        RecyclerView.ViewHolder(itemBinding.root) {
         fun bind(review: Review) {
             itemBinding.authorTextView.text = review.author
             itemBinding.expandTextView.setText(review.content, collapsedStatus, adapterPosition)

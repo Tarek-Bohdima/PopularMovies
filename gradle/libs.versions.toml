@@ -1,4 +1,8 @@
 [versions]
+spotless = "8.12.0"
+ktlint = "1.8.0"
+composeRules = "0.6.10"
+detekt = "1.23.8"
 # Build / toolchain
 agp = "9.5.3"
 kotlin = "2.4.21"
@@ -46,6 +50,10 @@ mockito-core = "5.25.0"
 mockito-kotlin = "6.4.0"
 
 [libraries]
+# Lint-only artifacts (resolved by Spotless / Detekt, never on the app classpath)
+ktlint-cli = { module = "com.pinterest.ktlint:ktlint-cli", version.ref = "ktlint" }
+compose-rules-ktlint = { module = "io.nlopez.compose.rules:ktlint", version.ref = "composeRules" }
+
 # AndroidX
 androidx-activity-ktx = { module = "androidx.activity:activity-ktx", version.ref = "activity" }
 androidx-core-ktx = { module = "androidx.core:core-ktx", version.ref = "core" }
@@ -117,3 +125,5 @@ kotlin-serialization = { id = "org.jetbrains.kotlin.plugin.serialization", versi
 kover = { id = "org.jetbrains.kotlinx.kover", version.ref = "kover" }
 hilt = { id = "com.google.dagger.hilt.android", version.ref = "hilt" }
 room3 = { id = "androidx.room3", version.ref = "room3" }
+spotless = { id = "com.diffplug.spotless", version.ref = "spotless" }
+detekt = { id = "io.gitlab.arturbosch.detekt", version.ref = "detekt" }
