@@ -44,7 +44,7 @@ class DetailScreenTest {
     @get:Rule val composeRule = createComposeRule()
 
     private val movie = sampleMovie(3)
-    private val trailer = Trailer(trailerId = "t1", key = "abc", name = "Final Trailer")
+    private val trailer = Trailer(trailerId = "t1", key = "YoHD9XEInc0", name = "Final Trailer")
     private var navigatedUp = 0
     private var toggled = 0
     private var trailerClicked: Trailer? = null
@@ -175,6 +175,15 @@ class DetailScreenTest {
         )
         composeRule.onNodeWithTag(DetailTestTags.PLAY_TRAILER).performClick()
         assertEquals(trailer, trailerClicked)
+    }
+
+    @Test
+    fun trailersRow_listsOnlyPlayableTrailers() {
+        val vimeo = Trailer(trailerId = "v", key = "123456789", site = "Vimeo", name = "On Vimeo")
+        setScreen(DetailUiState(movie = movie, details = details(trailers = listOf(vimeo))))
+        composeRule.onNodeWithText("Trailers").assertDoesNotExist()
+        composeRule.onNodeWithText("On Vimeo").assertDoesNotExist()
+        composeRule.onNodeWithTag(DetailTestTags.PLAY_TRAILER).assertDoesNotExist()
     }
 
     @Test
@@ -322,7 +331,7 @@ class DetailScreenTest {
             DetailUiState(movie = movie, details = details(trailers = listOf(trailer))),
             playingTrailer = trailer,
         )
-        composeRule.onNodeWithText("playing abc").assertIsDisplayed()
+        composeRule.onNodeWithText("playing YoHD9XEInc0").assertIsDisplayed()
         composeRule.onNodeWithTag(DetailTestTags.PLAYER).assertIsDisplayed()
         composeRule.onNodeWithTag(DetailTestTags.PLAYER)
             .assert(hasAnyDescendant(hasText(trailer.name!!)))

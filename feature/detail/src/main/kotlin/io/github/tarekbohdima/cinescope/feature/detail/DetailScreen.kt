@@ -265,13 +265,18 @@ private fun LazyListScope.playerItem(
 
 /**
  * Brings the player into view when trailer [playingKey] starts: it sits right under the hero, and
- * stops just below the top bar ([topBarHeight]), which the list scrolls under.
+ * stops just below the top bar ([topBarHeight]), which the list scrolls under. Once per start: a
+ * screen rebuilt while it plays (rotation, process restore, back to the tab) keeps its scroll.
  */
 @Composable
 private fun ScrollToPlayer(listState: LazyListState, playingKey: String?, topBarHeight: Dp) {
     val playerTop = with(LocalDensity.current) { (topBarHeight + ScreenPadding).roundToPx() }
+    var scrolledTo by rememberSaveable { mutableStateOf<String?>(null) }
     LaunchedEffect(playingKey) {
-        if (playingKey != null) listState.animateScrollToItem(PLAYER_INDEX, -playerTop)
+        if (playingKey != null && playingKey != scrolledTo) {
+            listState.animateScrollToItem(PLAYER_INDEX, -playerTop)
+        }
+        scrolledTo = playingKey
     }
 }
 
@@ -289,9 +294,10 @@ private fun LazyListScope.detailSections(
     if (details.cast.isNotEmpty()) {
         item(key = "cast", contentType = "cast") { Cast(details.cast) }
     }
-    if (details.trailers.isNotEmpty()) {
+    // The playable ones only, like "Play trailer" and the player.
+    if (uiState.trailers.isNotEmpty()) {
         item(key = "trailers", contentType = "trailers") {
-            Trailers(details.trailers, onTrailerClick)
+            Trailers(uiState.trailers, onTrailerClick)
         }
     }
     if (details.reviews.isNotEmpty()) {
@@ -806,7 +812,9 @@ private fun DetailScreenPreview() {
                             commentId = "r1",
                         ),
                     ),
-                    trailers = listOf(Trailer(trailerId = "t1", key = "k", name = "Final Trailer")),
+                    trailers = listOf(
+                        Trailer(trailerId = "t1", key = "8hP9D6kZseM", name = "Final Trailer"),
+                    ),
                 ),
                 ratings = MovieRatings(
                     ratings = listOf(
