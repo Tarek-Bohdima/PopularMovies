@@ -32,26 +32,34 @@ Every cross-layer dependency is an interface; the concrete is bound in a Hilt mo
 
 | Concern | Choice |
 |---|---|
-| Language / SDK | Kotlin 2.4 · `minSdk` 26 · `targetSdk` 36 · `compileSdk` 37 |
-| Build | Gradle 9.9 (Kotlin DSL) · version catalog (`gradle/libs.versions.toml`) · AGP 9.5 with built-in Kotlin · **KSP** for Hilt + Room (legacy-kapt only for DataBinding) |
+| Language / SDK | Kotlin 2.4 · `minSdk` 26 · `targetSdk` 36 · `compileSdk` 37.1 |
+| Build | Gradle 9.9 (Kotlin DSL) · version catalog (`gradle/libs.versions.toml`) · AGP 9.5 with built-in Kotlin · **KSP** for Hilt + Room (no kapt) |
+| UI | **Jetpack Compose** (Material 3, Compose BOM) · single Activity · stateless screen composables with previews |
+| Navigation | **Navigation 3** — `NavDisplay` over a saveable back stack; per-entry ViewModels; arguments via Hilt assisted injection |
+| Architecture | MVVM + UDF — one immutable `UiState` `StateFlow` per ViewModel, collected with `collectAsStateWithLifecycle()` |
 | DI | **Hilt** 2.61 |
 | Async | **Coroutines + Flow / StateFlow** — no RxJava, no LiveData |
 | Networking | Retrofit 3.0 `suspend` + OkHttp 5 + `converter-kotlinx-serialization` |
 | JSON | **kotlinx.serialization** 1.13 (compile-time, no reflection) |
 | Local persistence | Room 3 (`androidx.room3`) with the framework `AndroidSQLiteDriver` — DAO reads return `Flow`, writes are `suspend`; schema exported to `app/schemas/` |
-| Image loading | **Coil** 3.6, hidden behind a `ui.image.ImageLoader` interface |
+| Image loading | **Coil** 3.6 `AsyncImage`, wrapped in a single `MovieImage` composable |
 | Connectivity | `NetworkMonitor` interface wrapping `ConnectivityManager.NetworkCallback` as `Flow<Boolean>` |
+| Testing | JUnit 4 + mockito-kotlin + coroutines-test for ViewModels; Compose UI tests on **Robolectric** (JVM, in CI) |
 | Coverage | **Kover** — ≥60% line gate (`koverVerify`) enforced in CI |
-| Code quality | **Spotless** + ktlint (`android_studio` style, Compose rules) · **Detekt** (with a baseline for legacy UI code) |
+| Code quality | **Spotless** + ktlint (`android_studio` style, Compose rules) · **Detekt** (empty baseline) |
 | CI | GitHub Actions — format, Detekt, lint, unit tests, coverage gate, debug build on every PR and push to `master` |
-| UI (last legacy lane) | XML layouts + DataBinding/ViewBinding + two Activities — Compose + Navigation-Compose migration pending |
 
 ## Architecture
 
 ```
-@AndroidEntryPoint Activity
+MainActivity (single @AndroidEntryPoint ComponentActivity)
         │
-        ▼  (by viewModels())
+        ▼
+PopularMoviesApp ── Navigation 3 NavDisplay
+        ├─► MovieListRoute ─► MovieListScreen  (stateless composable)
+        └─► DetailRoute    ─► DetailScreen     (stateless composable)
+        │
+        ▼  (hiltViewModel(); uiState: StateFlow<UiState>)
 @HiltViewModel MainViewModel / DetailViewModel
         │
         ▼  (constructor injection)
@@ -99,7 +107,7 @@ For the full list of supported tasks, see [CLAUDE.md §5](./CLAUDE.md#5-common-c
 
 ## Project history
 
-The original 2020 codebase was a Udacity Android Developer Nanodegree _Stage 2: Trailers, Reviews, and Favorites_ submission. It was Java + Dagger 2 + RxJava 3 + LiveData + DataBinding + Glide + Gson on AGP 4.1. Since then the language (Kotlin), build (AGP 9 with built-in Kotlin + KSP), and the data, DI, JSON, persistence (Room 3), and imaging layers have all been migrated to the Google-recommended target stack listed above; the UI layer (XML + Activities) is the last lane, scheduled for the Compose migration.
+The original 2020 codebase was a Udacity Android Developer Nanodegree _Stage 2: Trailers, Reviews, and Favorites_ submission. It was Java + Dagger 2 + RxJava 3 + LiveData + DataBinding + Glide + Gson on AGP 4.1. Since then the language (Kotlin), build (AGP 9 with built-in Kotlin + KSP), and the data, DI, JSON, persistence (Room 3), and imaging layers, and finally the UI (XML + DataBinding + two Activities → Jetpack Compose + Navigation 3 in a single Activity), have all been migrated to the Google-recommended target stack listed above.
 
 Per Udacity Honor Code, the original submission files carry a header noting the code is reference-only. Preserve those headers when editing existing files. New files written during the modernization do not require it.
 
