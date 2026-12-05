@@ -95,7 +95,7 @@ When an issue's work is done, **before opening the PR**, re-read `CLAUDE.md` and
 ./gradlew assembleDebug                # build debug APK
 ./gradlew installDebug                 # build + install on connected device/emulator
 ./gradlew test                         # JVM unit tests (app/src/test)
-./gradlew :app:testDebugUnitTest --tests "com.example.android.popularmovies2.data.AppRepositoryTest.clearDisposables_propagatesToNetwork"   # single test
+./gradlew :app:testDebugUnitTest --tests "com.example.android.popularmovies2.data.MovieRepositoryImplTest.fetchPopularMovies_delegatesToNetwork"   # single test
 ./gradlew connectedAndroidTest         # instrumented tests (needs device/emulator)
 ./gradlew lint                         # Android Lint
 ./gradlew koverHtmlReport              # coverage HTML at app/build/reports/kover/html/
