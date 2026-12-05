@@ -58,6 +58,9 @@ dependencies {
     implementation(libs.androidx.profileinstaller)
     baselineProfile(projects.baselineprofile)
 
+    testImplementation(libs.junit)
+    testImplementation(projects.core.testing)
+
     androidTestImplementation(libs.androidx.test.ext.junit)
     androidTestImplementation(libs.androidx.test.espresso.core)
 }

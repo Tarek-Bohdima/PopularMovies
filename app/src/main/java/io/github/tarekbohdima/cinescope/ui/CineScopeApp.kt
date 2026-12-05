@@ -32,7 +32,6 @@ import androidx.navigation3.ui.NavDisplay
 import io.github.tarekbohdima.cinescope.R
 import io.github.tarekbohdima.cinescope.core.designsystem.component.CineScopeIcons
 import io.github.tarekbohdima.cinescope.core.designsystem.component.MessageState
-import io.github.tarekbohdima.cinescope.core.model.Movie
 import io.github.tarekbohdima.cinescope.feature.detail.DetailRoute
 import io.github.tarekbohdima.cinescope.feature.home.HomeRoute as HomeScreenRoute
 import io.github.tarekbohdima.cinescope.feature.home.MovieGridRoute
@@ -115,54 +114,48 @@ private fun appEntries(navigation: AppNavigationState, twoPane: Boolean) = entry
     entry<HomeRoute> {
         HomeScreenRoute(
             onMovieClick = { movie ->
-                navigation.navigate(MovieDetailRoute(movie, fromList = false))
+                navigation.openMovie(movie)
             },
             onSeeAll = { category -> navigation.navigate(CategoryRoute(category)) },
         )
     }
     entry<CategoryRoute>(
-        metadata = ListDetailSceneStrategy.listPane(detailPlaceholder = {
-            DetailPlaceholder()
-        }),
+        // Panes are keyed by tab, so a scene never pairs one tab's grid with another tab's movie
+        // (NavDisplay shows Home's stack under the current tab's). "See all" lives on Home.
+        metadata = ListDetailSceneStrategy.listPane(
+            sceneKey = TopLevelDestination.HOME,
+            detailPlaceholder = { DetailPlaceholder() },
+        ),
     ) { key ->
         MovieGridRoute(
             source = MovieGridSource.Category(key.category),
-            onMovieClick = { movie -> navigation.openFromList(movie) },
+            onMovieClick = navigation::openMovieFromList,
             onNavigateUp = navigation::back,
         )
     }
     entry<LibraryRoute>(
-        metadata = ListDetailSceneStrategy.listPane(detailPlaceholder = {
-            DetailPlaceholder()
-        }),
+        metadata = ListDetailSceneStrategy.listPane(
+            sceneKey = TopLevelDestination.LIBRARY,
+            detailPlaceholder = { DetailPlaceholder() },
+        ),
     ) {
         MovieGridRoute(
             source = MovieGridSource.Favorites,
-            onMovieClick = { movie -> navigation.openFromList(movie) },
+            onMovieClick = navigation::openMovieFromList,
         )
     }
     entry<MovieDetailRoute>(
         metadata = { key ->
-            if (key.fromList) ListDetailSceneStrategy.detailPane() else emptyMap()
+            key.listTab?.let { ListDetailSceneStrategy.detailPane(sceneKey = it) }.orEmpty()
         },
     ) { key ->
         DetailRoute(
             movie = key.movie,
             onNavigateUp = navigation::back,
             // Beside its list there is nothing to go "up" to.
-            showNavigateUp = !(twoPane && key.fromList),
+            showNavigateUp = !(twoPane && key.listTab != null),
         )
     }
-}
-
-/**
- * Opens a movie from a grid. In a two-pane layout, picking another movie replaces the one in the
- * detail pane instead of stacking details on top of each other.
- */
-private fun AppNavigationState.openFromList(movie: Movie) {
-    val top = backStack.lastOrNull()
-    if (top is MovieDetailRoute && top.fromList) back()
-    navigate(MovieDetailRoute(movie, fromList = true))
 }
 
 @Composable

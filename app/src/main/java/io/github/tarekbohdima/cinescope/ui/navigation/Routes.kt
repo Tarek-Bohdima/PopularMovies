@@ -28,12 +28,13 @@ data object LibraryRoute : Route
 data class CategoryRoute(val category: MovieCategory) : Route
 
 /**
- * One movie. [fromList] is true when it was opened from a grid (a category or the library), so
- * on wide windows it shows in a detail pane beside that grid; from the home feed it is a full
- * screen.
+ * One movie. [listTab] is the tab whose grid it was opened from (a category or the library): on
+ * wide windows it then shows in a detail pane beside that grid. It is null when the movie was
+ * opened from the home feed, where it is a full screen. The tab also keys the list-detail scene,
+ * so a movie open on one tab never shows beside another tab's grid.
  */
 @Parcelize
-data class MovieDetailRoute(val movie: Movie, val fromList: Boolean) : Route
+data class MovieDetailRoute(val movie: Movie, val listTab: TopLevelDestination?) : Route
 
 /** The navigation bar / rail destinations, each with its own back stack. */
 enum class TopLevelDestination(

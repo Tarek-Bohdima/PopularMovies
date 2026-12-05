@@ -10,6 +10,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshots.SnapshotStateList
 import androidx.compose.runtime.toMutableStateList
+import io.github.tarekbohdima.cinescope.core.model.Movie
 
 /**
  * One back stack per top-level destination, so switching tabs keeps each tab's place. The stack
@@ -44,6 +45,23 @@ class AppNavigationState internal constructor(
 
     fun navigate(route: Route) {
         stacks.getValue(current).add(route)
+    }
+
+    /** Opens a movie from the home feed: a full screen. */
+    fun openMovie(movie: Movie) = navigate(MovieDetailRoute(movie, listTab = null))
+
+    /**
+     * Opens a movie from the current tab's grid. Picking another movie replaces the one already
+     * beside the grid instead of stacking details on top of each other.
+     */
+    fun openMovieFromList(movie: Movie) {
+        val stack = stacks.getValue(current)
+        if ((stack.lastOrNull() as? MovieDetailRoute)?.listTab !=
+            null
+        ) {
+            stack.removeAt(stack.lastIndex)
+        }
+        navigate(MovieDetailRoute(movie, listTab = current))
     }
 
     /** Pops the current tab; at another tab's root, goes back to Home. */
