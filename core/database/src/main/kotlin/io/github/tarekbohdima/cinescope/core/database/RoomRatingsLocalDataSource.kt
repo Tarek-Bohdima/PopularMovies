@@ -29,6 +29,8 @@ internal class RoomRatingsLocalDataSource @Inject constructor(private val dao: R
         ),
         ratings = cached.ratings.ratings.map { it.toEntity(movieId) },
     )
+
+    override suspend fun clear() = dao.clear()
 }
 
 /** Null for a source name this version doesn't know (e.g. written by a newer app version). */

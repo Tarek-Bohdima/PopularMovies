@@ -10,7 +10,7 @@
 ![Static analysis](https://img.shields.io/badge/static_analysis-detekt-E00000)
 ![License](https://img.shields.io/badge/license-all_rights_reserved-lightgrey)
 
-CineScope is an Android app for discovering movies from [The Movie DB][tmdb]: browse trending, now-playing, popular, top-rated and upcoming lists, search by title and genre, compare ratings, see the cast and where to stream, rent or buy a movie, read reviews, watch trailers right in the app, keep favorites and a watchlist, and share a movie — all viewable offline. It adapts to phones, foldables and tablets. Settings are on the way.
+CineScope is an Android app for discovering movies from [The Movie DB][tmdb]: browse trending, now-playing, popular, top-rated and upcoming lists, search by title and genre, compare ratings, see the cast and where to stream, rent or buy a movie, read reviews, watch trailers right in the app, keep favorites and a watchlist, and share a movie — all viewable offline. It adapts to phones, foldables and tablets. Settings pick the theme, grid size, where-to-watch region and more.
 
 > _This product uses the TMDb API but is not endorsed or certified by TMDb. External ratings are provided by [OMDb][omdb] (CC BY-NC 4.0). Where-to-watch data is provided by [JustWatch][justwatch]._
 
@@ -31,6 +31,7 @@ CineScope is an Android app for discovering movies from [The Movie DB][tmdb]: br
 - **Compare ratings** from IMDb, Metacritic and TMDb side by side, with a link to the movie's Rotten Tomatoes page. External ratings come from [OMDb][omdb] and are cached for a week.
 - **Keep a library**: the heart adds a movie to your favorites, and the bookmark puts it on your watchlist as *Want to watch* or *Watched*. The Library tab shows each shelf, sorted by when you added the movies, by title or by rating. Everything is stored on the device and works offline.
 - **Share** a movie through the system share sheet, as a link to its TMDb page.
+- **Make it yours** in the Settings tab: a dark, light or system theme, Material You colors on Android 12+, comfortable or compact grids, the country whose streaming offers you see, and whether search includes adult titles. You can also clear the cached ratings, and About credits every data source. Settings are kept on the device with DataStore.
 - **Reacts to connectivity changes live** — losing signal mid-session swaps to the offline UI within seconds; regaining signal auto-reloads the lists.
 
 ## Tech stack
@@ -41,7 +42,7 @@ The app is split into layered Gradle modules. Every cross-layer dependency is a 
 |---|---|
 | Language / SDK | Kotlin 2.4 · `minSdk` 26 · `targetSdk` 36 · `compileSdk` 37.1 |
 | Build | Gradle 9.9 (Kotlin DSL) · version catalog (`gradle/libs.versions.toml`) · **convention plugins** in `build-logic/` · type-safe project accessors · AGP 9.5 with built-in Kotlin · **KSP** for Hilt + Room (no kapt) |
-| Modules | `:app` · `:feature:home` · `:feature:search` · `:feature:library` · `:feature:detail` · `:core:ui` · `:core:data` · `:core:network` · `:core:database` · `:core:designsystem` · `:core:model` · `:core:testing` · `:baselineprofile` (instrumentation only) — acyclic, checked by `checkModuleGraph` |
+| Modules | `:app` · `:feature:home` · `:feature:search` · `:feature:library` · `:feature:settings` · `:feature:detail` · `:core:ui` · `:core:data` · `:core:network` · `:core:database` · `:core:datastore` · `:core:designsystem` · `:core:model` · `:core:testing` · `:baselineprofile` (instrumentation only) — acyclic, checked by `checkModuleGraph` |
 | UI | **Jetpack Compose** (Material 3, Compose BOM) · single Activity · stateless screen composables with previews · design system in `:core:designsystem` (cinema palette, Outfit type, shared components) |
 | Navigation | **Navigation 3** — `NavDisplay` over saveable per-tab back stacks; per-entry ViewModels; arguments via Hilt assisted injection · **Material 3 adaptive**: `NavigationSuiteScaffold` (bar / rail) and a list-detail scene strategy |
 | Architecture | MVVM + UDF — one immutable `UiState` `StateFlow` per ViewModel, collected with `collectAsStateWithLifecycle()`; repositories and data sources behind interfaces (SOLID) |
@@ -49,7 +50,7 @@ The app is split into layered Gradle modules. Every cross-layer dependency is a 
 | Async | **Coroutines + Flow / StateFlow** — no RxJava, no LiveData · **Paging 3** for "See all" and search |
 | Networking | Retrofit 3.0 `suspend` + OkHttp 5 (API keys added by an interceptor, one client per API) + `converter-kotlinx-serialization` — TMDb for the catalog, OMDb for IMDb and Metacritic ratings |
 | JSON | **kotlinx.serialization** 1.13 (compile-time, no reflection) |
-| Local persistence | Room 3 (`androidx.room3`) with the framework `AndroidSQLiteDriver` — favorites, the watchlist and a 7-day ratings cache; DAO reads return `Flow`, writes are `suspend`; schemas exported to `core/database/schemas/`, upgrades via auto-migrations |
+| Local persistence | Room 3 (`androidx.room3`) with the framework `AndroidSQLiteDriver` — favorites, the watchlist and a 7-day ratings cache; DAO reads return `Flow`, writes are `suspend`; schemas exported to `core/database/schemas/`, upgrades via auto-migrations · **Preferences DataStore** 1.3 for settings |
 | Image loading | **Coil** 3.6 `AsyncImage`, wrapped in a single `MovieImage` composable |
 | Connectivity | `NetworkMonitor` interface wrapping `ConnectivityManager.NetworkCallback` as `Flow<Boolean>` |
 | Release | **R8** (AGP 9.3+ `optimization {}` DSL, no custom keep rules) + **baseline profile** for cold start, generated by a `:baselineprofile` module with a startup macrobenchmark |
@@ -61,23 +62,25 @@ The app is split into layered Gradle modules. Every cross-layer dependency is a 
 ## Architecture
 
 ```
-:app                 MainActivity → CineScopeApp (NavigationSuiteScaffold + Navigation 3
+:app                 MainActivity (theme from settings) → CineScopeApp (NavigationSuiteScaffold + Navigation 3
   │                    NavDisplay with a Material list-detail scene strategy)
   ├─► :feature:home      HomeRoute      → HomeScreen      ← HomeViewModel
   │                      MovieGridRoute → MovieGridScreen ← MovieGridViewModel  ("See all")
   ├─► :feature:search    SearchRoute    → SearchScreen    ← SearchViewModel
   ├─► :feature:library   LibraryRoute   → LibraryScreen   ← LibraryViewModel
+  ├─► :feature:settings  SettingsRoute  → SettingsScreen  ← SettingsViewModel
   └─► :feature:detail    DetailRoute    → DetailScreen    ← DetailViewModel
           │
           ├─► :core:ui             PagedMovieGrid · offline / error messages  ─► :core:designsystem
           ├─► :core:designsystem   theme · MovieCard · HeroCarousel · RatingBadge · MovieImage (the only Coil call site)
-          └─► :core:data           MovieRepository (Paging 3) · FavoritesRepository · WatchlistRepository · NetworkMonitor  (interfaces)
+          └─► :core:data           MovieRepository (Paging 3) · FavoritesRepository · WatchlistRepository · RatingsRepository · UserPreferencesRepository · NetworkMonitor  (interfaces)
                   │ implementation detail, invisible to features
                   ├─► :core:network    MovieNetworkDataSource ← Retrofit + OkHttp → TMDb API
                   │                    (MovieDto → Movie at the edge)
+                  ├─► :core:datastore  UserPreferencesDataSource ← Preferences DataStore → user_preferences
                   └─► :core:database   FavoritesLocalDataSource · WatchlistLocalDataSource ← Room 3 → favorite_movies.db
                                        (MovieEntity ↔ Movie at the edge)
-                          all ──► :core:model   Movie · MovieDetails · Genre · Review · Trailer · MovieCategory · WatchStatus
+                          all ──► :core:model   Movie · MovieDetails · Genre · Review · Trailer · MovieCategory · WatchStatus · UserPreferences
 ```
 
 Dependencies only point down: features never depend on each other (the app wires them with navigation callbacks), and core modules never depend on features. Implementations are `internal`; Hilt binds them to the public interfaces.

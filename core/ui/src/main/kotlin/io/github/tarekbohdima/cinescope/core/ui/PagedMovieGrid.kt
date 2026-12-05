@@ -31,11 +31,9 @@ import io.github.tarekbohdima.cinescope.core.designsystem.component.MovieCard
 import io.github.tarekbohdima.cinescope.core.designsystem.component.retryLabel
 import io.github.tarekbohdima.cinescope.core.model.Movie
 
-private val GridCellMinWidth = 140.dp
-private val GridSpacing = 12.dp
-
 /**
- * A paged, adaptive grid of movie cards (as many columns as fit), or what stands in for it: a
+ * A paged, adaptive grid of movie cards (as many columns as fit, as wide as [LocalGridDensity]
+ * allows), or what stands in for it: a
  * progress indicator on the first load, the offline or error message when it fails, and
  * [emptyContent] when there is nothing to show. A failed next page shows a retry row at the end.
  * [modifier] (e.g. a test tag) applies to all of these.
@@ -85,13 +83,14 @@ private fun MovieGrid(
     contentPadding: PaddingValues,
     state: LazyGridState,
 ) {
+    val density = LocalGridDensity.current
     LazyVerticalGrid(
-        columns = GridCells.Adaptive(GridCellMinWidth),
+        columns = GridCells.Adaptive(density.minCellWidth),
         modifier = Modifier.fillMaxSize(),
         state = state,
         contentPadding = contentPadding,
-        horizontalArrangement = Arrangement.spacedBy(GridSpacing),
-        verticalArrangement = Arrangement.spacedBy(GridSpacing),
+        horizontalArrangement = Arrangement.spacedBy(density.spacing),
+        verticalArrangement = Arrangement.spacedBy(density.spacing),
     ) {
         items(
             count = movies.itemCount,

@@ -41,6 +41,7 @@ import io.github.tarekbohdima.cinescope.feature.home.HomeRoute as HomeScreenRout
 import io.github.tarekbohdima.cinescope.feature.home.MovieGridRoute
 import io.github.tarekbohdima.cinescope.feature.library.LibraryRoute as LibraryScreenRoute
 import io.github.tarekbohdima.cinescope.feature.search.SearchRoute as SearchScreenRoute
+import io.github.tarekbohdima.cinescope.feature.settings.SettingsRoute as SettingsScreenRoute
 import io.github.tarekbohdima.cinescope.ui.navigation.AppNavigationState
 import io.github.tarekbohdima.cinescope.ui.navigation.CategoryRoute
 import io.github.tarekbohdima.cinescope.ui.navigation.HomeRoute
@@ -48,15 +49,16 @@ import io.github.tarekbohdima.cinescope.ui.navigation.LibraryRoute
 import io.github.tarekbohdima.cinescope.ui.navigation.MovieDetailRoute
 import io.github.tarekbohdima.cinescope.ui.navigation.Route
 import io.github.tarekbohdima.cinescope.ui.navigation.SearchRoute
+import io.github.tarekbohdima.cinescope.ui.navigation.SettingsRoute
 import io.github.tarekbohdima.cinescope.ui.navigation.TopLevelDestination
 import io.github.tarekbohdima.cinescope.ui.navigation.rememberAppNavigationState
 
-/** App root: the adaptive shell around the feature screens. */
+/** App root: the adaptive shell around the feature screens. Settings shows [appVersion]. */
 @Composable
-fun CineScopeApp(modifier: Modifier = Modifier) {
+fun CineScopeApp(appVersion: String, modifier: Modifier = Modifier) {
     val navigation = rememberAppNavigationState()
     AppScaffold(navigation = navigation, modifier = modifier) { route, twoPane ->
-        AppScreen(route, navigation, twoPane)
+        AppScreen(route, navigation, twoPane, appVersion)
     }
 }
 
@@ -161,7 +163,7 @@ internal fun paneMetadata(route: Route): Map<String, Any> = when (route) {
     is MovieDetailRoute ->
         route.listTab?.let { ListDetailSceneStrategy.detailPane(sceneKey = it) }.orEmpty()
 
-    HomeRoute -> emptyMap()
+    HomeRoute, SettingsRoute -> emptyMap()
 }
 
 @OptIn(ExperimentalMaterial3AdaptiveApi::class)
@@ -170,7 +172,12 @@ private fun listPane(tab: TopLevelDestination) =
 
 /** The feature screen for each route, wired to navigation. */
 @Composable
-private fun AppScreen(route: Route, navigation: AppNavigationState, twoPane: Boolean) {
+private fun AppScreen(
+    route: Route,
+    navigation: AppNavigationState,
+    twoPane: Boolean,
+    appVersion: String,
+) {
     when (route) {
         HomeRoute -> HomeScreenRoute(
             onMovieClick = navigation::openMovie,
@@ -186,6 +193,8 @@ private fun AppScreen(route: Route, navigation: AppNavigationState, twoPane: Boo
         SearchRoute -> SearchScreenRoute(onMovieClick = navigation::openMovieFromList)
 
         LibraryRoute -> LibraryScreenRoute(onMovieClick = navigation::openMovieFromList)
+
+        SettingsRoute -> SettingsScreenRoute(appVersion = appVersion)
 
         is MovieDetailRoute -> DetailRoute(
             movie = route.movie,

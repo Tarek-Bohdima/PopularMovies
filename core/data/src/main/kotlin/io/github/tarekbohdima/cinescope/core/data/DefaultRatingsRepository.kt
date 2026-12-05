@@ -35,6 +35,8 @@ internal class DefaultRatingsRepository @Inject constructor(
         return external.withTmdbRating(movie)
     }
 
+    override suspend fun clearCache() = local.clear()
+
     /**
      * Younger than the TTL. A fetch time in the future (the device clock was ahead when it was
      * cached and has since been corrected) counts as stale, so the entry can't outlive the TTL.

@@ -17,6 +17,7 @@ internal class GenreFilteredSearch(
     private val network: MovieNetworkDataSource,
     private val query: String,
     private val genreId: Int,
+    private val includeAdult: Boolean,
 ) {
     private var scanned = 0
 
@@ -24,7 +25,7 @@ internal class GenreFilteredSearch(
     suspend fun page(firstPage: Int): MoviePage {
         var page = firstPage
         while (true) {
-            val result = network.searchPage(query, page)
+            val result = network.searchPage(query, page, includeAdult)
             scanned++
             val matches = result.movies.filter { genreId in it.genreIds }
             val outOfBudget = scanned >= MAX_SCANNED_PAGES

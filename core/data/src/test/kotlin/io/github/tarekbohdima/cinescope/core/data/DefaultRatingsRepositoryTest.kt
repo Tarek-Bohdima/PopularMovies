@@ -131,4 +131,10 @@ class DefaultRatingsRepositoryTest {
         ratings = MovieRatings(ratings),
         fetchedAtMillis = now - TimeUnit.DAYS.toMillis(ageDays),
     )
+
+    @Test
+    fun clearCache_emptiesTheLocalCache() = runTest {
+        repository.clearCache()
+        verify(local).clear()
+    }
 }

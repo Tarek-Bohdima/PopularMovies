@@ -62,4 +62,10 @@ class RoomRatingsLocalDataSourceTest {
             listOf(RatingEntity(7, "IMDB", "7.0/10", 70)),
         )
     }
+
+    @Test
+    fun clear_emptiesBothTables() = runTest {
+        source.clear()
+        verify(dao).clear()
+    }
 }

@@ -30,4 +30,17 @@ internal interface RatingsDao {
 
     @Query("DELETE FROM ratings WHERE tmdb_id = :tmdbId")
     suspend fun deleteRatings(tmdbId: Int)
+
+    /** Forgets every cached rating and IMDb id. */
+    @Transaction
+    suspend fun clear() {
+        deleteAllRatings()
+        deleteAllLookups()
+    }
+
+    @Query("DELETE FROM ratings")
+    suspend fun deleteAllRatings()
+
+    @Query("DELETE FROM ratings_lookup")
+    suspend fun deleteAllLookups()
 }

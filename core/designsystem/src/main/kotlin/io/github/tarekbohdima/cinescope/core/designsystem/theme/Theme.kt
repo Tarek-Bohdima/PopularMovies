@@ -20,8 +20,8 @@ internal val CineScopeShapes = Shapes(
 )
 
 /**
- * The CineScope theme. Dark by default; [darkTheme] and [dynamicColor] (Material You, Android 12+)
- * will come from the user's settings (#64).
+ * The CineScope theme. Dark by default; the app passes [darkTheme] and [dynamicColor] (Material You,
+ * Android 12+) from the user's settings.
  */
 @Composable
 fun CineScopeTheme(

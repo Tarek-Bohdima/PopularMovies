@@ -11,6 +11,9 @@ interface RatingsLocalDataSource {
     suspend fun cached(movieId: Int): CachedRatings?
 
     suspend fun save(movieId: Int, cached: CachedRatings)
+
+    /** Forgets everything cached, so each movie's ratings are fetched again. */
+    suspend fun clear()
 }
 
 /**
